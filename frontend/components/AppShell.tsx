@@ -16,11 +16,9 @@ import {
   X,
   Search,
   Bell,
-  ChevronDown,
   Cloud,
   CloudOff,
   CalendarRange,
-  ShoppingBag,
   BarChart3,
   Truck,
   ShieldCheck,
@@ -35,6 +33,7 @@ import { useMe } from "@/hooks/useAuth";
 import { useLowStock } from "@/hooks/useProducts";
 import { useSyncStatus } from "@/hooks/useSyncStatus";
 import { BrandFooter } from "@/components/BrandFooter";
+import { ShopLogo } from "@/components/ShopLogo";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UpdateBanner } from "@/components/UpdateBanner";
@@ -54,7 +53,6 @@ type NavItem = { href: string; labelKey: TranslationKey; shortKey?: TranslationK
 const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard, staffOnly: true, primary: true },
   { href: "/pos", labelKey: "nav.pos", shortKey: "nav.posShort", icon: ScanBarcode, staffOnly: true, primary: true },
-  { href: "/orders", labelKey: "nav.orders", shortKey: "nav.ordersShort", icon: ShoppingBag, perm: "orders", primary: true },
   { href: "/inventory", labelKey: "nav.inventory", icon: Package, staffOnly: true, primary: true },
   { href: "/purchasing", labelKey: "nav.purchasing", icon: Truck, perm: "purchasing" },
   { href: "/customers", labelKey: "nav.customers", icon: Users, staffOnly: true },
@@ -122,8 +120,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-1 flex-col lg:flex-row">
       <header className="flex items-center justify-between border-b border-border-subtle bg-surface px-4 py-3 lg:hidden">
         <div className="flex items-center gap-2">
-          <Image src="/logo.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-full" aria-hidden="true" />
-          <span className="truncate font-semibold text-foreground">{shop?.shopName || "nodedr-pos"}</span>
+          {shop?.logoFile ? (
+            <ShopLogo file={shop.logoFile} name={shop.shopName} className="h-7 w-7 shrink-0 rounded-lg" />
+          ) : (
+            <Image src="/logo.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0" aria-hidden="true" />
+          )}
+          <span className="truncate font-semibold text-foreground">{shop?.shopName || "Storely POS"}</span>
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -162,10 +164,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       >
         <div className="flex items-center gap-2.5 border-b border-border-subtle px-5 py-5">
-          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft">
-            <Image src="/logo.png" alt="" width={22} height={22} className="h-[22px] w-[22px] rounded-md" aria-hidden="true" />
-          </span>
-          <span className="truncate font-semibold tracking-tight text-foreground">{shop?.shopName || "nodedr-pos"}</span>
+          {shop?.logoFile ? (
+            // The shop's own logo icon (Settings → Company) replaces the Storely mark.
+            <ShopLogo file={shop.logoFile} name={shop.shopName} className="h-9 w-9 shrink-0 rounded-xl" />
+          ) : (
+            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft">
+              <Image src="/logo.png" alt="" width={22} height={22} className="h-[22px] w-[22px] rounded-md" aria-hidden="true" />
+            </span>
+          )}
+          <span className="truncate font-semibold tracking-tight text-foreground">{shop?.shopName || "Storely POS"}</span>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-4">
           {visibleItems.map((item) => {
@@ -221,16 +228,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1 flex-col overflow-hidden">
         {/* Utility top bar (desktop) */}
         <header className="hidden items-center gap-4 border-b border-border-subtle bg-surface/80 px-6 py-3 backdrop-blur-md lg:flex">
-          <Link
-            href={isAdmin(me) ? "/settings" : "#"}
-            className={clsx(
-              "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-foreground transition-colors",
-              isAdmin(me) && "hover:bg-surface-muted"
-            )}
-          >
-            <span className="truncate">{shop?.shopName || "nodedr-pos"}</span>
-            {isAdmin(me) && <ChevronDown className="h-3.5 w-3.5 text-foreground-muted" aria-hidden="true" />}
-          </Link>
 
           <button
             type="button"

@@ -8,6 +8,19 @@
  * restyles the whole app. Contrast is checked for AA: muted text on white
  * is ~5:1, white on --brand is ~6:1.
  */
+/* Noto Serif Sinhala (Google Fonts, SIL OFL 1.1 — see public/fonts/noto-serif-sinhala/OFL.txt).
+   Bundled so Sinhala looks the same on every till, tablet and phone, offline
+   too. Variable weight 100–900; unicode-range means it only downloads when
+   Sinhala text is on screen. */
+@font-face {
+  font-family: "Noto Serif Sinhala";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/noto-serif-sinhala/NotoSerifSinhala-wght.woff2") format("woff2-variations"), url("/fonts/noto-serif-sinhala/NotoSerifSinhala-wght.woff2") format("woff2");
+  unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4;
+}
+
 [data-theme="light"] {
   color-scheme: light;
 
@@ -105,14 +118,18 @@
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* var() fallbacks keep a proper font if Geist ever isn't loaded (an
+     undefined variable would otherwise void the whole font-family). */
+  --font-sans: var(--font-geist-sans, "Segoe UI"), "Noto Serif Sinhala", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-mono: var(--font-geist-mono, Consolas), "Noto Serif Sinhala", ui-monospace, "Courier New", monospace;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  /* Geist has no Sinhala letters: the bundled Noto Serif Sinhala (in
+     --font-sans) supplies them. */
+  font-family: var(--font-sans);
   font-size: 0.9375rem;
   line-height: 1.6;
 }
@@ -302,3 +319,8 @@ svg.lucide {
 /* Progress ring: the arc draws once from empty to its value, then stops. */
 @keyframes ring-draw { from { stroke-dashoffset: var(--len); } }
 .ring-arc { animation: ring-draw 800ms var(--ease-out) 250ms backwards; }
+
+/* BrandLogo: one wordmark per theme. */
+.brand-logo-dark { display: none; }
+[data-theme="dark"] .brand-logo-light { display: none; }
+[data-theme="dark"] .brand-logo-dark { display: block; }

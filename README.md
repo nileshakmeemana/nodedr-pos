@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo.png" alt="NodeDR POS logo" width="160">
+  <img src="docs/logo.png" alt="Storely POS logo" width="360">
 </p>
 
-# NodeDR POS: free POS software for small shops
+# Storely POS: free POS software for small shops
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Docker Compose](https://img.shields.io/badge/deploy-docker%20compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
@@ -10,10 +10,25 @@
 [![Offline-first](https://img.shields.io/badge/offline--first-yes-success)](#)
 [![CasaOS / ZimaOS](https://img.shields.io/badge/CasaOS%20%2F%20ZimaOS-one--click%20app-1F6FEB)](casaos/README.md)
 
-**[Try NodeDR POS](https://pos.nodedr.com/)** · **[Case study](https://www.raktimranjit.com/projects/nodedr-pos)** · **[Maintainer: Raktim Ranjit](https://www.raktimranjit.com/)**
+> **Storely POS** is a modified version of [NodeDR POS](https://github.com/Raktim94/nodedr-pos)
+> by Raktim Ranjit / Nodedr Infotech Private Limited, distributed under the
+> [GNU AGPL-3.0](LICENSE). It adds Sri Lankan Rupee (LKR) as the default
+> currency, an English/Sinhala interface, barcode label printing when products
+> are added (including 3-across 30×20 mm label rolls), your company logo icon in
+> the sidebar, and a Settings → Devices page to check printers, cash drawer,
+> scanner and camera. UPI payments are not offered. The
+> NodeDR name and logo belong to their owner and are not used for this fork.
+>
+> **Windows:** download `Storely-POS-Setup-<version>-x64.exe` from the GitHub
+> release or Actions run, or build it yourself — see
+> [packaging/windows/README.md](packaging/windows/README.md).
+>
+> Online orders, WooCommerce/Shopify store sync, the external store API, API
+> keys, webhooks and the MCP server have been removed: Storely POS runs
+> entirely inside the shop.
 
 <p align="center">
-  <img src="docs/assets/hero-animated.svg" alt="NodeDR POS: animated overview with an illustrative sample screen" width="100%">
+  <img src="docs/assets/hero-animated.svg" alt="Storely POS: animated overview with an illustrative sample screen" width="100%">
 </p>
 
 
@@ -35,10 +50,6 @@ label, right from the app.
 Access it at **`http://<machine>:1994`** — from the shop's own machine or any
 tablet/phone on the same network.
 
-## Integrate with AI Coding Agents
-
-Use [`prompts/AI_INTEGRATION_PROMPT.md`](prompts/AI_INTEGRATION_PROMPT.md) to have a coding agent connect a store or dashboard to this POS (scoped API keys, SKU-linked stock, click-and-collect orders, MCP). See [`AGENTS.md`](AGENTS.md) and [`llms.txt`](llms.txt).
-
 ## Install
 
 <p align="center">
@@ -46,7 +57,7 @@ Use [`prompts/AI_INTEGRATION_PROMPT.md`](prompts/AI_INTEGRATION_PROMPT.md) to ha
 </p>
 
 
-NodeDR POS is a web app that runs on **one machine in your shop** (the "till"
+Storely POS is a web app that runs on **one machine in your shop** (the "till"
 or a small server). Every phone, tablet or PC on the same Wi-Fi then opens it in
 a browser at `http://<that-machine>:1994`. Pick the option that matches that
 machine:
@@ -58,7 +69,7 @@ machine:
 | 🐳 **Docker host, NAS or VPS** | [**One-command Docker Compose install**](#one-click-install) | Docker |
 | 🏠 **CasaOS / ZimaOS box** | [**CasaOS app**](casaos/README.md) | nothing else |
 
-These are the supported ways to install NodeDR POS. Standalone Windows, macOS,
+These are the supported ways to install Storely POS. Standalone Windows, macOS,
 and Linux installer downloads are not distributed. Use Docker Compose on Mac
 or Linux.
 
@@ -66,24 +77,24 @@ or Linux.
 
 Paste the command for your terminal. The quickstart checks requirements,
 installs Docker where supported if it is missing, then downloads and starts
-NodeDR POS. On first use, Windows may ask for one restart while it enables
+Storely POS. On first use, Windows may ask for one restart while it enables
 WSL2; run the same command again after restarting.
 
 **Windows PowerShell**
 
 ```powershell
-irm https://raw.githubusercontent.com/Raktim94/nodedr-pos/master/scripts/quickstart.ps1 | iex
+irm https://raw.githubusercontent.com/nileshakmeemana/nodedr-pos/master/scripts/quickstart.ps1 | iex
 ```
 
 **macOS / Linux Terminal**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Raktim94/nodedr-pos/master/scripts/quickstart.sh | bash
+curl -fsSL https://raw.githubusercontent.com/nileshakmeemana/nodedr-pos/master/scripts/quickstart.sh | bash
 ```
 
 When installation finishes, open <http://localhost:1994>. On another phone,
 tablet, or computer on the same Wi-Fi, open `http://<computer-ip>:1994` using
-the address of the machine running NodeDR POS. On Linux, the installer may
+the address of the machine running Storely POS. On Linux, the installer may
 need `sudo` to install Docker. On macOS, Homebrew is needed if Docker is not
 already installed. The Microsoft Store and CasaOS app remain the simplest
 options for those platforms.
@@ -117,16 +128,16 @@ your own in `.env` on a public server). To update by hand instead:
 3. You land on the dashboard. Next, in this order:
    - **Inventory → Add product** (or **Bulk import** a CSV/Excel file).
    - **Settings → Invoice & signature** — pick the bill style and upload your authorised signature.
-   - **Settings → Payments** — add your UPI id to show a QR at checkout.
+   - **Settings → Payments** — turn on the cash drawer if one is connected to the receipt printer.
    - **POS Checkout** — scan or search products and sell.
 4. *Optional:* **Settings → Features** — turn on **IMEI / serial numbers & warranty** if you sell phones, laptops or appliances.
    It is **off by default**; when on, the IMEI is asked **when you sell** a product (nothing is entered into stock beforehand).
-5. *Optional:* connect your online store (**Settings → Online stores / Integrations**) — see [docs/API.md](docs/API.md).
+5. *Optional:* **Settings → Label printer** — pick how your barcode label printer is connected and the label size, then print a test label.
 
 Printers, barcode scanners and other hardware: [Hardware setup](#hardware-setup).
 What is verified and what still needs real-device testing: [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## How to use NodeDR POS
+## How to use Storely POS
 
 Start at the dashboard, then follow this workflow. The [full step-by-step
 tutorial](TUTORIAL.md) includes the complete setup guide and screenshot gallery.
@@ -138,7 +149,7 @@ strong password. Enter your shop name and address, then choose the currency and
 tax options that fit your business. Finish setup to open the dashboard. Company
 and tax details can be changed later in **Settings**.
 
-![NodeDR POS dashboard showing sales, inventory alerts, and online orders](docs/screenshots/dashboard.png)
+![Storely POS dashboard showing sales and inventory alerts](docs/screenshots/dashboard.png)
 
 ### 2. Add products and set stock
 
@@ -182,14 +193,7 @@ can include its warranty details.
 - **Purchasing:** add suppliers, create and review purchase orders, and use
   **Reorder** suggestions. Products appear there when stock reaches their
   configured reorder level.
-- **Online orders:** connected website orders move through **New**, **Packing**,
-  **Ready**, and **Collected**. Connect WooCommerce or Shopify in
-  **Settings → Online stores**, or connect a custom website using the
-  [API guide](docs/CUSTOM_STORE.md). Products are matched by SKU. Orders paid
-  online can be handed over; pay-at-pickup orders can be billed at collection.
 - **Team:** administrators can add staff accounts and assign access roles.
-
-![Online orders board with New, Packing, Ready, and Collected columns](docs/screenshots/orders.png)
 
 ### 5. Review reports, invoices, and warranty
 
@@ -229,7 +233,6 @@ All tutorial screenshots are in [`docs/screenshots/`](docs/screenshots/):
 | POS checkout | [View screenshot](docs/screenshots/pos.png) |
 | IMEI product setup | [View screenshot](docs/screenshots/product-imei.png) |
 | IMEI checkout | [View screenshot](docs/screenshots/imei-sale.png) |
-| Online orders | [View screenshot](docs/screenshots/orders.png) |
 | Reports | [View screenshot](docs/screenshots/reports.png) |
 | A4 invoice | [View screenshot](docs/screenshots/invoice-a4.png) |
 | Warranty lookup | [View screenshot](docs/screenshots/warranty.png) |
@@ -237,7 +240,7 @@ All tutorial screenshots are in [`docs/screenshots/`](docs/screenshots/):
 ## Contents
 
 - [Install](#install)
-- [How to use NodeDR POS](#how-to-use-nodedr-pos)
+- [How to use Storely POS](#how-to-use-nodedr-pos)
 - [Features](#features)
 - [Architecture](#architecture)
 - [Tech stack](#tech-stack)
@@ -254,7 +257,6 @@ All tutorial screenshots are in [`docs/screenshots/`](docs/screenshots/):
 - [Project structure](#project-structure)
 - [Local development (without Docker)](#local-development-without-docker)
 - [API overview](#api-overview)
-- [External Stock API (e-commerce integration)](#external-stock-api-e-commerce-integration)
 - [Security](#security)
 - [Contributing](#contributing)
 - [License](#license)
@@ -267,7 +269,8 @@ All tutorial screenshots are in [`docs/screenshots/`](docs/screenshots/):
   exchange rates ask for your password; repeated lines on one bill can no longer slip past
   stock checks; CSV exports cannot carry spreadsheet formulas; Excel imports refuse oversized
   files. Libraries with known vulnerabilities were updated.
-- **English and Spanish interface** with a language switch.
+- **English and Sinhala (සිංහල) interface** with a language switch; Sinhala uses the
+  bundled Noto Serif Sinhala font (SIL OFL), so it looks the same on every device.
 - **Fixed** physical barcode scanners at POS Checkout; a card-terminal payment can pay for
   only one bill.
 - Set `TRUST_PROXY_HOPS` if Caddy or a tunnel sits in front of the app.
@@ -296,12 +299,8 @@ All tutorial screenshots are in [`docs/screenshots/`](docs/screenshots/):
   editing a product; shown in the inventory list.
 - **Customer display on any device** — open the link from POS → *Customer display*
   on a phone, tablet or second PC on the same network; it follows the till live,
-  including the UPI payment QR. See [Customer display](#customer-display-phone-tablet-or-second-screen).
-  A chime (and a spoken amount for UPI/card) confirms each completed sale.
-- **Online orders** — billing follows who took the money: orders *paid on the
-  website* are handed over without a POS bill; *pay-at-pickup* orders are billed
-  in the POS at hand-over (the cashier can override). **Connect your own website**
-  through the API — see [docs/CUSTOM_STORE.md](docs/CUSTOM_STORE.md).
+  See [Customer display](#customer-display-phone-tablet-or-second-screen).
+  A chime (and a spoken amount for card) confirms each completed sale.
 - **Purchasing** — edit/delete suppliers, create purchase orders by hand, cancel
   orders.
 - **Smarter installs** — `install.sh` picks a free port if 1994 is taken, and the
@@ -313,16 +312,15 @@ Update an existing install from **Settings → Updates → Update now** (see
 ## What's new in 1.2
 
 optional IMEI / serial-number tracking with warranty lookup (off by default, captured at sale) · bulk product import (CSV/XLSX) ·
-an e-commerce **REST API + MCP server** that can take bills, reserve click-and-collect
-orders and check warranty · A4 tax-invoice PDFs with your authorised signature and a
-UPI QR · UPI QR / multi-currency / card-terminal payments · profit, category and
+A4 tax-invoice PDFs with your authorised signature and a
+multi-currency / card-terminal payments · profit, category and
 hourly-sales reports with GSTR-1 exports · suppliers & purchase orders · shifts and
-granular staff permissions · online-orders board for e-commerce orders, customer loyalty page ·
-WooCommerce/Shopify order sync · optional self-hosted multi-branch sync · an
+granular staff permissions · customer loyalty page · optional self-hosted multi-branch sync · an
 optional desktop tray helper · a redesigned light forest-green UI.
 
 Per-item status (what is verified and what still needs real hardware or accounts):
-[docs/ROADMAP.md](docs/ROADMAP.md). API and MCP reference: [docs/API.md](docs/API.md).
+[docs/ROADMAP.md](docs/ROADMAP.md) (upstream history; Storely POS has since removed online orders,
+store sync, the external API and MCP).
 Security review: [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md).
 
 ## Features
@@ -388,7 +386,7 @@ Security review: [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md).
   balances.
 - **Customizable receipts** — set a header and footer; the thermal receipt
   renders your branding, GST breakdown, discounts, and loyalty summary.
-- **Multiple payment methods** — Cash (with change calculation), UPI, Card.
+- **Payment methods** — Cash (with change calculation) and Card.
 - **Staff accounts & roles** — an admin plus any number of cashier logins;
   admins manage staff and settings, cashiers run the register.
 - **Sales history** — searchable past invoices with a detail view and
@@ -477,7 +475,7 @@ Requires [Docker](https://docs.docker.com/get-docker/) and Docker Compose
 ### One-click install
 
 Use the [one-command installer above](#one-command-install-windows-macos-or-linux)
-to install and start NodeDR POS from PowerShell or a macOS/Linux terminal. It
+to install and start Storely POS from PowerShell or a macOS/Linux terminal. It
 downloads the project and runs the included setup for you.
 
 If you already cloned the repository and have Docker running, use
@@ -485,7 +483,7 @@ If you already cloned the repository and have Docker running, use
 backend to report healthy, and print the URL to open:
 
 ```bash
-git clone https://github.com/Raktim94/nodedr-pos.git
+git clone https://github.com/nileshakmeemana/nodedr-pos.git
 cd nodedr-pos
 ./install.sh
 ```
@@ -497,7 +495,7 @@ setup), here's exactly what it does, one command at a time:
 
 ```bash
 # 1. Get the code
-git clone https://github.com/Raktim94/nodedr-pos.git
+git clone https://github.com/nileshakmeemana/nodedr-pos.git
 cd nodedr-pos
 
 # 2. Build the backend and frontend images (multi-stage, node:24-alpine).
@@ -880,7 +878,7 @@ Loyalty (100 pts)                     Rs. -10.00
 ================================================
 GRAND TOTAL                           Rs. 108.00
 ================================================
-Paid (UPI)                            Rs. 108.00
+Paid (Card)                           Rs. 108.00
 ------------------------------------------------
          You earned 108 loyalty points!
 ================================================
@@ -899,8 +897,7 @@ shop.
 
 ## Customer display (phone, tablet or second screen)
 
-The customer display shows the cart and total, and the **UPI payment QR for the
-exact amount** (INR shops with a UPI id set). It works on any device on the same
+The customer display shows the cart and total. It works on any device on the same
 network — no cables, no app.
 
 1. On the POS page press **Customer display**.
@@ -916,7 +913,7 @@ Notes: the `key` is a secret generated on first use and stored in
 own screens. Opening `/display` without a key only mirrors a window in the same
 browser as the till. Use the browser's fullscreen / "Add to Home screen" on a
 tablet for a kiosk look. Completing a sale also plays a chime (and speaks the
-amount for UPI/card) on the till; toggle it with **Payment sound** on the POS
+amount for card) on the till; toggle it with **Payment sound** on the POS
 page.
 
 ## Reference data & validation
@@ -1000,14 +997,14 @@ item for another is a single transaction, not two.
 
 - **Standalone return.** Queue lines from a past bill with nothing else in
   the cart and finalize — the returned quantity restocks immediately, and
-  the refund pays out as **Cash, UPI, Card**, or is kept as the customer's
+  the refund pays out as **Cash, Card**, or is kept as the customer's
   **store credit** (a running `creditBalance`, separate from an
   udhaar/due balance) for them to spend on a future purchase.
 - **Exchange.** Queue a return *and* ring up new items in the same
   checkout. The return's value is netted against the new sale total before
   anything else: if the new items cost more, the customer pays the
   difference as usual; if the return is worth more, the leftover pays down
-  any outstanding due first, then refunds as cash/UPI/card or store credit
+  any outstanding due first, then refunds as cash/card or store credit
   for whatever's still left over. A return netted this way is recorded
   with `refundMethod: "BILL_OFFSET"` rather than one of the payment
   methods above, since no money actually changed hands for that portion.
@@ -1156,7 +1153,7 @@ All endpoints are under `/api` and reached through the frontend proxy at
 | `POST /customers/:id/settle-due`, `GET /customers/:id/due-payments` | Record / list payments against a customer's due balance |
 | `POST /invoices`                | Finalize a sale — server computes price, tax, discount, loyalty, due; decrements stock; all transactional. Can also carry `returns`/`creditApplied`, netting an exchange against the same bill |
 | `GET /invoices`, `/invoices/summary`, `/invoices/:id` | Sales history & dashboard totals |
-| `POST /returns`                 | Standalone return against a past invoice — restocks quantity, refunds cash/UPI/card or store credit |
+| `POST /returns`                 | Standalone return against a past invoice — restocks quantity, refunds cash/card or store credit |
 | `GET /returns/by-invoice/:invoiceId` | Returns already made against an invoice, for computing remaining returnable quantity |
 | `GET /invoices/analytics`       | Dashboard chart data — revenue trend, top products, payment mix |
 | `GET /invoices/export.csv`      | Downloads sales history as CSV (optional `?from=&to=` range) |
@@ -1166,81 +1163,6 @@ All endpoints are under `/api` and reached through the frontend proxy at
 | `POST /masters/tax-codes/import`, `GET /masters/tax-codes/search` | Import (**admin only**) / autocomplete HSN or SAC codes |
 | `POST /masters/pincodes/import`, `GET /masters/pincodes/:code` | Import (**admin only**) / look up a PIN code |
 | `POST /masters/ifsc/import`, `GET /masters/ifsc/:code` | Import (**admin only**) / look up an IFSC code |
-| `GET/POST/PUT/DELETE /api-keys`  | Manage External Stock API credentials (**admin only**, step-up password confirm) — see below |
-
-## External Stock API (e-commerce integration)
-
-A separate, key-authenticated API — not the session-cookie auth every other
-route above uses — for an external system (typically an e-commerce
-storefront) to read this shop's live stock and, if you allow it, report its
-own sales back so stock stays correct in both places without manual
-reconciliation.
-
-### Setting it up
-
-1. In the app, go to **Settings → Integrations → New API key**.
-2. Give it a name, decide whether it can only *read* stock or also *write*
-   it (write access lets the connected system decrement stock when it sells
-   something), and optionally a `https://` webhook URL on the other system
-   that should be notified whenever a linked product's stock changes here.
-3. Copy the **API key** and (if you set a webhook URL) the **webhook
-   secret** shown — both are shown exactly once and can't be retrieved
-   again. Store them as secrets in the other system, not in its repo.
-4. On each product you want to expose (Inventory → edit product), set its
-   **SKU** to the same value the other system uses to identify that product.
-   A product with no SKU is never returned by this API.
-
-### Endpoints
-
-All under `/api/external`, reached the same way as everything else — through
-the frontend proxy (`https://<your-domain>/api/external/...`), so whatever
-HTTPS front door you've set up (see [Where to run it](#where-to-run-it)) is
-what secures this too; don't expose the backend's own port directly.
-Authenticate with `Authorization: Bearer <api key>`.
-
-| Method & path | Access | Purpose |
-| --- | --- | --- |
-| `GET /external/products` | `products:read` | Every product with a SKU linked (paginated, `updatedSince` for incremental sync): `{ sku, barcode, name, stock, available, unit, sellingPrice, taxRate, … }` |
-| `GET /external/products/:sku` | `products:read` | Same shape, single product |
-| `POST /external/bills`, `GET /external/bills/:ref[/pdf]`, `POST /external/orders`, `GET /external/warranty/:serial`, `POST /mcp` | scoped | Take bills, PDFs, click-and-collect orders, warranty, MCP — see [docs/API.md](docs/API.md) |
-| `PATCH /external/products/:sku/stock` | `stock:write` | Adjust stock — body is `{ "delta": -2 }` (relative) or `{ "set": 17 }` (absolute), never both. Rejects going negative unless *Allow selling below zero stock* is on in Settings, same rule a POS checkout follows. Add `"idempotencyKey": "<your event id>"` to make a retried call safe to resend — a repeated key returns the original result instead of applying the change twice (kept in memory for 24h) |
-
-### Webhook (stock pushed to you)
-
-If a key has a webhook URL, this shop `POST`s it whenever a linked product's
-stock changes here — a POS sale, a return, or a manual stock edit:
-
-```json
-POST <your webhook URL>
-X-Nodedr-Signature: sha256=<hex>
-Content-Type: application/json
-
-{
-  "event": "stock.updated",
-  "timestamp": "2026-08-26T12:00:00.000Z",
-  "changes": [{ "sku": "MUG-001", "stock": 14 }]
-}
-```
-
-Verify the signature before trusting the body: it's an HMAC-SHA256 of the
-raw request bytes using *that key's own* webhook secret (from step 3 above),
-hex-encoded. Delivery is best-effort with an 8s timeout and is never
-retried automatically by this app — treat "set stock to N for this SKU" as
-idempotent on your side (safe to apply even if a delivery is ever repeated
-or arrives out of order) rather than relying on exactly-once delivery.
-
-### Design notes
-
-- Keys are hashed (SHA-256) at rest — the plaintext key and webhook secret
-  are never stored and never shown again after creation.
-- A write key can only ever *decrease this shop's* uncertainty by reporting
-  real sales — it can't read or touch anything outside `/api/external`
-  (no customer data, no settings, no other product fields).
-- Revoking a key is immediate and permanent; issue a new one rather than
-  expecting a revoked key to come back.
-- This surface has its own, stricter rate limit (120 req/min per IP) on top
-  of the app-wide one, since — unlike the rest of this app — it's meant to
-  be reachable from outside your shop's LAN.
 
 ## Security
 
@@ -1311,10 +1233,10 @@ See [`MAINTAINERS.md`](MAINTAINERS.md) for project maintainers.
 
 ## Case study
 
-Read the [NodeDR POS case study](https://www.raktimranjit.com/projects/nodedr-pos) for the product background and design decisions.
+Read the [Storely POS case study](https://www.raktimranjit.com/projects/nodedr-pos) for the product background and design decisions.
 
 Maintainer: [Raktim Ranjit](https://www.raktimranjit.com/)
 
 ## Commercial licence
 
-Licensed under the AGPL-3.0. A [commercial licence](COMMERCIAL-LICENSE.md) is available on request for use without the AGPL obligations. The NodeDR POS name and logo are not covered by the AGPL.
+Licensed under the AGPL-3.0. A [commercial licence](COMMERCIAL-LICENSE.md) is available on request for use without the AGPL obligations. The Storely POS name and logo are not covered by the AGPL.
