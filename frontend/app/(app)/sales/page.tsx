@@ -262,7 +262,6 @@ function InvoiceDrawer({ id, sym, onClose }: { id: number; sym: string; onClose:
                       className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground"
                     >
                       <option value="CASH">{t("sales.refundCash")}</option>
-                      <option value="UPI">{t("sales.refundUpi")}</option>
                       <option value="CARD">{t("sales.refundCard")}</option>
                       <option value="DUE_ADJUST" disabled={!invoice.customerId}>
                         {t("sales.adjustDue")}

@@ -1,7 +1,7 @@
 import { en, type TranslationKey } from "./locales/en";
-import { es } from "./locales/es";
+import { si } from "./locales/si";
 
-export type Language = "en" | "es";
+export type Language = "en" | "si";
 
 export const DEFAULT_LANGUAGE: Language = "en";
 export const LANGUAGE_COOKIE = "nodedr-pos-language";
@@ -15,14 +15,14 @@ export interface LanguageOption {
 
 export const LANGUAGE_OPTIONS: LanguageOption[] = [
   { code: "en", label: "English", native: "English" },
-  { code: "es", label: "Spanish", native: "Español" },
+  { code: "si", label: "Sinhala", native: "සිංහල" },
 ];
 
 export function isLanguage(value: unknown): value is Language {
-  return value === "en" || value === "es";
+  return value === "en" || value === "si";
 }
 
-const dictionaries: Record<Language, Record<TranslationKey, string>> = { en, es };
+const dictionaries: Record<Language, Record<TranslationKey, string>> = { en, si };
 
 export type TranslateParams = Record<string, string | number>;
 

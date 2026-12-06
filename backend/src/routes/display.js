@@ -1,7 +1,7 @@
 // Customer-facing display, shared across devices.
 //
 // The till (signed in) pushes what the customer should see — the cart, the
-// total, or a UPI payment QR — and any phone / tablet / second screen that
+// total — and any phone / tablet / second screen that
 // opens  /display?key=<key>  follows it by polling. The key is a random secret
 // kept in data/display-key, so a display needs no login but nobody who doesn't
 // hold the link can read the cart. State lives in memory only (it is a live
@@ -14,7 +14,7 @@ const rateLimit = require('express-rate-limit');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
-const KEY_FILE = path.join(__dirname, '..', '..', 'data', 'display-key');
+const KEY_FILE = path.join(require('../lib/dataDir').DATA_DIR, 'display-key');
 const MAX_STATE_BYTES = 64 * 1024;
 
 let cachedKey = null;

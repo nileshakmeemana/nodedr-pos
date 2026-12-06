@@ -2,8 +2,9 @@ const express = require('express');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { requireAuth, requireAdmin, requirePasswordConfirm, readSession } = require('../middleware/auth');
-const { CURRENCIES, symbolFor } = require('../lib/currency');
+const { CURRENCIES, symbolFor, DEFAULT_CURRENCY } = require('../lib/currency');
 const { saveSignature } = require('../lib/signatures');
+const { saveLogo, readLogo, removeLogo } = require('../lib/shopLogo');
 
 const { getSettings } = require('../lib/settings');
 const router = express.Router();
@@ -43,8 +44,6 @@ const fields = {
   allowNegativeStock: z.boolean(),
   signatoryName: z.string().trim().max(100).optional().or(z.literal('')),
   invoiceLayout: z.enum(['receipt', 'a4']),
-  // UPI VPA, e.g. shop@okhdfcbank — letters/digits/.-_ then @handle.
-  upiId: z.string().trim().max(100).regex(/^[\w.\-]{2,64}@[A-Za-z][A-Za-z0-9.\-]{1,40}$/, 'Enter a valid UPI id like shop@bank').optional().or(z.literal('')),
   termsText: z.string().trim().max(600).optional().or(z.literal('')),
   cashDrawer: z.boolean(),
   serialTracking: z.boolean(),
@@ -53,7 +52,7 @@ const fields = {
 // POST (onboarding, create-once): every field required or defaulted.
 const createSchema = z.object({
   ...fields,
-  currencyCode: fields.currencyCode.default('INR'),
+  currencyCode: fields.currencyCode.default(DEFAULT_CURRENCY),
   gstEnabled: fields.gstEnabled.default(false),
   defaultTaxRate: fields.defaultTaxRate.default(0),
   loyaltyEnabled: fields.loyaltyEnabled.default(false),
@@ -94,7 +93,7 @@ router.get('/currencies', (req, res) => {
 // (the Settings tabs show "stored" instead).
 const SECRET_COLUMNS = ['terminalConfigEnc', 'smtpConfigEnc', 'syncSecretEnc', 'vfCertEnc', 'vfCertPassEnc'];
 // What an anonymous caller (login / onboarding / QR-menu screens) may see.
-const PUBLIC_COLUMNS = ['id', 'shopName', 'legalName', 'address1', 'address2', 'city', 'state', 'phone', 'currencyCode', 'currencySymbol', 'receiptFooter', 'loyaltyEnabled', 'invoiceLayout', 'gstEnabled', 'showGst'];
+const PUBLIC_COLUMNS = ['id', 'shopName', 'logoFile', 'legalName', 'address1', 'address2', 'city', 'state', 'phone', 'currencyCode', 'currencySymbol', 'receiptFooter', 'loyaltyEnabled', 'invoiceLayout', 'gstEnabled', 'showGst'];
 
 function clientView(settings, authed) {
   if (!authed) return Object.fromEntries(PUBLIC_COLUMNS.map((k) => [k, settings[k]]));
@@ -158,6 +157,40 @@ router.delete('/signature', requireAuth, requireAdmin, requirePasswordConfirm, a
   if (!existing) return res.status(404).json({ error: 'No shop settings' });
   await prisma.shopSettings.update({ where: { id: existing.id }, data: { signatureFile: null } });
   res.status(204).end();
+});
+
+// PUT /api/settings/logo — the shop's own logo for the top bar
+// (PNG/JPEG/WebP data URL, max 1 MB).
+router.put('/logo', requireAuth, requireAdmin, requirePasswordConfirm, async (req, res) => {
+  const existing = await getSettings();
+  if (!existing) return res.status(404).json({ error: 'No shop settings' });
+  try {
+    const file = saveLogo(req.body?.image);
+    const updated = await prisma.shopSettings.update({ where: { id: existing.id }, data: { logoFile: file } });
+    if (existing.logoFile && existing.logoFile !== file) removeLogo(existing.logoFile);
+    res.json({ logoFile: updated.logoFile });
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message });
+  }
+});
+
+router.delete('/logo', requireAuth, requireAdmin, requirePasswordConfirm, async (req, res) => {
+  const existing = await getSettings();
+  if (!existing) return res.status(404).json({ error: 'No shop settings' });
+  await prisma.shopSettings.update({ where: { id: existing.id }, data: { logoFile: null } });
+  removeLogo(existing.logoFile);
+  res.status(204).end();
+});
+
+// GET /api/settings/logo/:file — public like the rest of the shop's branding
+// (the login screen shows it too). Content-hash names never change meaning,
+// so browsers may cache them for good.
+router.get('/logo/:file', async (req, res) => {
+  const shop = await getSettings();
+  if (!shop || shop.logoFile !== req.params.file) return res.status(404).json({ error: 'Not found' });
+  const logo = readLogo(shop.logoFile);
+  if (!logo) return res.status(404).json({ error: 'Not found' });
+  res.set({ 'Content-Type': logo.type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' }).send(logo.bytes);
 });
 
 module.exports = router;

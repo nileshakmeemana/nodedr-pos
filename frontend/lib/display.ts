@@ -11,7 +11,6 @@ export interface DisplayState {
   tax: number;
   total: number;
   // When set the display shows this payment QR instead of the item list.
-  upiUri?: string | null;
   thankYou?: boolean;
 }
 

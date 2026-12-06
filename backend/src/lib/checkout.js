@@ -1,7 +1,6 @@
 const { z } = require('zod');
 const prisma = require('./prisma');
 const { computeSale, round2 } = require('./pricing');
-const { notifyStockChange } = require('./webhooks');
 const { validateSerial, normalizeSerial, addMonths } = require('./serials');
 const { qtySchema } = require('./qty');
 const { hasPerm } = require('../middleware/auth');
@@ -31,7 +30,8 @@ const checkoutSchema = z
     discountType: z.enum(['percent', 'amount']).nullish(),
     discountValue: z.number().min(0).default(0),
     pointsRedeemed: z.number().int().min(0).default(0),
-    paymentMethod: z.enum(['CASH', 'UPI', 'CARD']).default('CASH'),
+    // UPI was removed in Storely POS; past UPI bills stay as they are.
+    paymentMethod: z.enum(['CASH', 'CARD']).default('CASH'),
     amountPaid: z.number().min(0).default(0),
     // Old outstanding due the customer chooses to clear as part of this bill.
     // Added on top of the goods total for what the cashier collects.
@@ -506,21 +506,10 @@ async function performCheckoutOnce(body, ctx = {}) {
         await updateCustomerBalances(tx, { customer, computed, dueAmount, previousDuePaid, refundMode, refundValue, creditApplied });
       }
 
-      return { created, restockProductIds: [...restock.keys()] };
+      return { created };
     });
 
-    const { created: invoice, restockProductIds } = result;
-
-    // Linked storefront webhooks (stock changed) — outside the transaction and
-    // never awaited; see lib/webhooks.js.
-    const touched = [...new Set([...body.items.map((i) => i.productId), ...restockProductIds])];
-    if (touched.length > 0) {
-      prisma.product
-        .findMany({ where: { id: { in: touched }, sku: { not: null } } })
-        .then((products) => notifyStockChange(products.map((p) => ({ sku: p.sku, stock: p.stock }))))
-        .catch((err) => console.error('post-checkout stock webhook lookup failed', err));
-    }
-    return { invoice, deduplicated: false };
+    return { invoice: result.created, deduplicated: false };
   }
 }
 

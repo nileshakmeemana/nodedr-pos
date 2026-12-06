@@ -123,7 +123,7 @@ export function ReturnPanel({ sym, drafted, onAdd, onInvoiceFound }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-end gap-2">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Field
             label={t("return.fromBill")}
             value={query}

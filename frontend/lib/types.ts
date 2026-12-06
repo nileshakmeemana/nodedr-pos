@@ -41,9 +41,9 @@ export interface ShopSettings {
   allowNegativeStock: boolean;
   pincode: string | null;
   signatureFile: string | null;
+  logoFile: string | null;
   signatoryName: string | null;
   invoiceLayout: "receipt" | "a4";
-  upiId: string | null;
   termsText: string | null;
   cashDrawer: boolean;
   serialTracking: boolean;
@@ -78,29 +78,6 @@ export interface Product {
   supplierId: number | null;
   createdAt: string;
   updatedAt: string;
-}
-
-// A credential for an external system to call the External Stock API.
-// Never carries the plaintext key or webhook secret except right after
-// creation/rotation — see Settings > Integrations.
-export interface ApiKey {
-  id: number;
-  name: string;
-  keyPrefix: string;
-  canWrite: boolean;
-  scopes: string[];
-  webhookUrl: string | null;
-  webhookSecretSet: boolean;
-  lastUsedAt: string | null;
-  revoked: boolean;
-  createdAt: string;
-}
-
-// Only present in the response right after POST/PATCH — the one moment the
-// admin can see (and must copy down) the real secrets.
-export interface ApiKeyWithSecrets extends ApiKey {
-  apiKey?: string;
-  webhookSecret?: string;
 }
 
 export interface Customer {
@@ -172,9 +149,10 @@ export interface CartItem {
   serials?: string[];
 }
 
-export type PaymentMethod = "CASH" | "UPI" | "CARD";
+// UPI was removed; "UPI" can still appear on bills made before that.
+export type PaymentMethod = "CASH" | "CARD";
 
-export type RefundMethod = "CASH" | "UPI" | "CARD" | "DUE_ADJUST";
+export type RefundMethod = "CASH" | "CARD" | "DUE_ADJUST";
 
 export interface ReturnItem {
   id: number;
@@ -194,22 +172,6 @@ export interface ReturnRecord {
   note: string | null;
   createdAt: string;
   items: ReturnItem[];
-}
-
-export interface Order {
-  id: number;
-  channel: string;
-  externalId: string | null;
-  status: "NEW" | "PACKING" | "READY" | "COLLECTED" | "CANCELLED";
-  fulfilment: "PICKUP" | "DELIVERY";
-  pickupCode: string;
-  customerName: string;
-  customerPhone: string | null;
-  total: number;
-  paid: boolean;
-  invoiceId: number | null;
-  createdAt: string;
-  items: { productId: number; name: string; quantity: number; price: number }[];
 }
 
 export interface WarrantyResult {

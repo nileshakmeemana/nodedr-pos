@@ -2,14 +2,11 @@
 // document: business + bill-to header, itemised table, tax breakup, payment
 // QR, serial/warranty table, terms and signature blocks.
 const PDFDocument = require('pdfkit');
-const QRCode = require('qrcode');
 const { readSignature } = require('./signatures');
-const { buildUpiUri } = require('./upi');
 const { drawQrPdf } = require('./verifactu/qr');
 
 const { formatMoney } = require('./format');
-const { usesSpanishInvoices } = require('./region');
-const { supportsUpi } = require('./region');
+const { usesSpanishInvoices, SRI_LANKA_CURRENCY } = require('./region');
 const GREEN = '#0d3b28';
 const MUTED = '#66746b';
 const LINE = '#dfe6df';
@@ -37,6 +34,39 @@ function amountInWords(amount) {
   return `${out} Only`;
 }
 
+// International numbering (billion / million / thousand) with cents — how
+// Sri Lankan invoices write the amount: "Rupees One Million Two Hundred
+// Thousand and Fifty Cents Only".
+function amountInWordsIntl(amount, minorUnit = 'Cents') {
+  const whole = Math.floor(amount);
+  const minor = Math.round((amount - whole) * 100);
+  if (whole === 0 && minor === 0) return 'Zero Only';
+  const parts = [];
+  const scales = [
+    [1e9, 'Billion'],
+    [1e6, 'Million'],
+    [1e3, 'Thousand'],
+  ];
+  let rest = whole;
+  for (const [size, name] of scales) {
+    const chunk = Math.floor(rest / size);
+    if (chunk) parts.push(`${below1000(chunk)} ${name}`);
+    rest %= size;
+  }
+  if (rest) parts.push(below1000(rest));
+  let out = parts.join(' ');
+  if (minor) out += `${out ? ' and ' : ''}${below100(minor)} ${minor === 1 ? minorUnit.replace(/s$/, '') : minorUnit}`;
+  return `${out} Only`;
+}
+
+// "Rupees Twelve Thousand … Only" for LKR (international grouping + cents),
+// "Rupees … Lakh … Paise Only" for INR, "<CODE> … Cents Only" for anything else.
+function totalInWords(shop, amount) {
+  if (shop.currencyCode === SRI_LANKA_CURRENCY) return `Rupees ${amountInWordsIntl(amount, 'Cents')}`;
+  if (shop.currencyCode === 'INR' || !shop.currencyCode) return `Rupees ${amountInWords(amount)}`;
+  return `${shop.currencyCode} ${amountInWordsIntl(amount, 'Cents')}`;
+}
+
 const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
 async function buildInvoicePdf({ shop, invoice }) {
@@ -45,14 +75,6 @@ async function buildInvoicePdf({ shop, invoice }) {
   // Core fonts have no ₹ glyph; the app's symbol for INR is already "Rs.".
   const money = (n) => formatMoney(sym, n);
 
-  let qrPng = null;
-  const balance = Math.max(0, invoice.dueAmount || 0);
-  if (shop.upiId && supportsUpi(shop) && balance > 0) {
-    qrPng = await QRCode.toBuffer(
-      buildUpiUri({ vpa: shop.upiId, name: shop.shopName, amount: balance, note: invoice.invoiceNumber, ref: invoice.invoiceNumber }),
-      { type: 'png', margin: 1, width: 220, errorCorrectionLevel: 'M' }
-    );
-  }
   const shopSig = readSignature(shop.signatureFile);
 
   return new Promise((resolve, reject) => {
@@ -192,14 +214,8 @@ async function buildInvoicePdf({ shop, invoice }) {
     // left column beside totals
     let ly = y;
     doc.font('Helvetica-Bold').fontSize(8).fillColor(MUTED).text('AMOUNT IN WORDS', L, ly);
-    doc.font('Helvetica').fontSize(9).fillColor('#17251d').text(`${sym === 'Rs.' ? 'Rupees' : shop.currencyCode} ${amountInWords(payable)}`, L, ly + 11, { width: W * 0.5 });
+    doc.font('Helvetica').fontSize(9).fillColor('#17251d').text(totalInWords(shop, payable), L, ly + 11, { width: W * 0.5 });
     ly = doc.y + 8;
-    if (qrPng) {
-      doc.image(qrPng, L, ly, { width: 76 });
-      doc.font('Helvetica-Bold').fontSize(8).fillColor(GREEN).text('Scan to pay balance', L + 84, ly + 20, { width: 120 });
-      doc.font('Helvetica').fontSize(8).fillColor(MUTED).text(`${shop.upiId}`, L + 84, doc.y, { width: 120 });
-      ly += 82;
-    }
     if (invoice.verifactu) {
       // Spain VERI*FACTU: invoice number, heading, 35 mm QR (inside AEAT's 30-40 mm) and legends.
       const vf = invoice.verifactu;
@@ -281,4 +297,4 @@ async function buildInvoicePdf({ shop, invoice }) {
   });
 }
 
-module.exports = { buildInvoicePdf };
+module.exports = { amountInWordsIntl, totalInWords, buildInvoicePdf };

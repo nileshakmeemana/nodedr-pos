@@ -3,7 +3,6 @@ const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { requireAuth, requirePerm, requirePasswordConfirm } = require('../middleware/auth');
 const { round2 } = require('../lib/pricing');
-const { notifyStockChange } = require('../lib/webhooks');
 const { normalizeSerial } = require('../lib/serials');
 const { qtySchema } = require('../lib/qty');
 const verifactu = require('../lib/verifactu/service');
@@ -27,12 +26,12 @@ const returnSchema = z.object({
     .refine((lines) => new Set(lines.map((l) => l.invoiceItemId)).size === lines.length, {
       message: 'Each invoice line may appear only once per return',
     }),
-  refundMethod: z.enum(['CASH', 'UPI', 'CARD', 'DUE_ADJUST']).default('CASH'),
+  refundMethod: z.enum(['CASH', 'CARD', 'DUE_ADJUST']).default('CASH'),
   note: z.string().trim().max(200).optional().or(z.literal('')),
 });
 
 // POST /api/returns — return one or more lines from a past invoice. Restocks
-// the returned quantity, refunds either as cash/UPI/card (informational —
+// the returned quantity, refunds either as cash/card (informational —
 // no ledger beyond this record) or by reducing the customer's outstanding
 // due. "Already returned" is computed by summing prior ReturnItem rows for
 // each invoice item rather than a running counter, so the same unit can
@@ -134,15 +133,8 @@ router.post('/', requirePasswordConfirm, async (req, res) => {
         }
       }
 
-      return { created, productIds: [...new Set(returnLines.map((l) => l.invoiceItem.productId))] };
+      return { created };
     });
-
-    if (result.productIds.length > 0) {
-      prisma.product
-        .findMany({ where: { id: { in: result.productIds }, sku: { not: null } } })
-        .then((products) => notifyStockChange(products.map((p) => ({ sku: p.sku, stock: p.stock }))))
-        .catch((err) => console.error('post-return stock webhook lookup failed', err));
-    }
 
     res.status(201).json(result.created);
   } catch (err) {

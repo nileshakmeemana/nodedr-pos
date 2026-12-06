@@ -22,27 +22,28 @@ import { ReferenceDataTab } from "./ReferenceDataTab";
 import { useSaver } from "./useSaver";
 import { PaymentsTab } from "./PaymentsTab";
 import { InvoiceTab } from "./InvoiceTab";
-import { OnlineTab } from "./OnlineTab";
 import { EmailTab } from "./EmailTab";
 import { SyncTab } from "./SyncTab";
 import { FeaturesTab } from "./FeaturesTab";
-import { IntegrationsTab } from "./IntegrationsTab";
 import { UpdatesTab } from "./UpdatesTab";
 import { VerifactuTab } from "./VerifactuTab";
+import { LabelPrinterTab } from "./LabelPrinterTab";
+import { CompanyLogoCard } from "./CompanyLogoCard";
+import { DevicesTab } from "./DevicesTab";
 import { verifactuAvailable } from "@/lib/region";
 
 const TABS = [
   "Company",
   "Tax & Loyalty",
+  "Devices",
   "Receipt",
+  "Label printer",
   "Features",
   "Invoice & signature",
   "Payments",
-  "Online stores",
   "E-mail reports",
   "Branches",
   "Reference Data",
-  "Integrations",
   "VERI*FACTU",
   "Password",
   "Staff",
@@ -53,15 +54,15 @@ type Tab = (typeof TABS)[number];
 const TAB_LABELS: Record<Tab, TranslationKey> = {
   Company: "settings.tabs.company",
   "Tax & Loyalty": "settings.tabs.taxLoyalty",
+  Devices: "settings.tabs.devices",
   Receipt: "settings.tabs.receipt",
+  "Label printer": "settings.tabs.labelPrinter",
   Features: "settings.tabs.features",
   "Invoice & signature": "settings.tabs.invoiceSignature",
   Payments: "settings.tabs.payments",
-  "Online stores": "settings.tabs.onlineStores",
   "E-mail reports": "settings.tabs.emailReports",
   Branches: "settings.tabs.branches",
   "Reference Data": "settings.tabs.referenceData",
-  Integrations: "settings.tabs.integrations",
   "VERI*FACTU": "settings.tabs.verifactu",
   Password: "settings.tabs.password",
   Staff: "settings.tabs.staff",
@@ -129,17 +130,22 @@ export default function SettingsPage() {
         ))}
       </div>
 
-      {tab === "Company" && <CompanyTab settings={settings} />}
+      {tab === "Company" && (
+        <div className="flex flex-col gap-6">
+          <CompanyLogoCard settings={settings} />
+          <CompanyTab settings={settings} />
+        </div>
+      )}
       {tab === "Tax & Loyalty" && <TaxLoyaltyTab settings={settings} />}
       {tab === "Receipt" && <ReceiptTab settings={settings} />}
+      {tab === "Devices" && <DevicesTab settings={settings} openTab={setTab} />}
+      {tab === "Label printer" && <LabelPrinterTab />}
       {tab === "Features" && <FeaturesTab settings={settings} />}
       {tab === "Invoice & signature" && <InvoiceTab settings={settings} />}
       {tab === "Payments" && <PaymentsTab settings={settings} />}
-      {tab === "Online stores" && <OnlineTab />}
       {tab === "E-mail reports" && <EmailTab />}
       {tab === "Branches" && <SyncTab />}
       {tab === "Reference Data" && <ReferenceDataTab />}
-      {tab === "Integrations" && <IntegrationsTab />}
       {tab === "VERI*FACTU" && (verifactuAvailable(settings) ? <VerifactuTab /> : <p className="max-w-2xl text-sm text-foreground-muted">VERI*FACTU applies only to shops in Spain, which invoice in euros. Set the shop currency to EUR under Company to use it.</p>)}
       {tab === "Password" && <PasswordTab />}
       {tab === "Staff" && <UsersPanel />}

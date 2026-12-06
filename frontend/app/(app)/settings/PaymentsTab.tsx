@@ -20,25 +20,22 @@ import { queryKeys } from "@/lib/queryKeys";
 export function PaymentsTab({ settings }: { settings: ShopSettings }) {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <UpiCard settings={settings} />
+      <DrawerCard settings={settings} />
       <TerminalCard />
       <FxCard base={settings.currencyCode} />
     </div>
   );
 }
 
-function UpiCard({ settings }: { settings: ShopSettings }) {
+function DrawerCard({ settings }: { settings: ShopSettings }) {
   const save = useSaver();
   const { t } = useTranslation();
-  const [upi, setUpi] = useState(settings.upiId ?? "");
   const [drawer, setDrawer] = useState(settings.cashDrawer);
   return (
     <Card className="flex flex-col gap-4 p-6">
-      <h2 className="text-base font-semibold">{t("settings.payments.upiTitle")}</h2>
-      <Field label={t("settings.payments.upiId")} placeholder="shop@okhdfcbank" value={upi} onChange={(e) => setUpi(e.target.value.trim())} />
-      <p className="-mt-2 text-xs text-foreground-muted">{t("settings.payments.upiHint")}</p>
+      <h2 className="text-base font-semibold">{t("settings.payments.drawerTitle")}</h2>
       <Toggle label={t("settings.payments.drawerLabel")} description={t("settings.payments.drawerDesc")} checked={drawer} onChange={setDrawer} />
-      <div><Button onClick={() => save({ upiId: upi, cashDrawer: drawer })}>{t("settings.payments.save")}</Button></div>
+      <div><Button onClick={() => save({ cashDrawer: drawer })}>{t("settings.payments.save")}</Button></div>
     </Card>
   );
 }

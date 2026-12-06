@@ -35,7 +35,7 @@ model ShopSettings {
   phone          String?
   email          String?
   // Currency
-  currencyCode   String   @default("INR") // INR | USD | EUR | GBP
+  currencyCode   String   @default("INR") // app-level default is LKR (backend/src/lib/currency.js); onboarding always sets it
   currencySymbol String   @default("Rs.")
   // Tax / GST
   gstEnabled     Boolean  @default(false)
@@ -72,6 +72,7 @@ model ShopSettings {
   // Stored as a file under data/signatures/ (see lib/signatures.js) — only
   // the file name lives here, so settings reads stay small and fast.
   signatureFile  String?
+  logoFile       String?  // company logo for the top bar (DATA_DIR/branding/<hash>.<ext>)
   signatoryName  String?
   // "receipt" = 80mm thermal-style PDF, "a4" = full tax invoice PDF.
   invoiceLayout  String   @default("receipt")
@@ -337,8 +338,13 @@ model ReturnItem {
 // data & validation. These tables just give the admin somewhere to load
 // the official file into, if/when they want autocomplete and lookups.
 
-// A credential for an external system (e.g. an e-commerce storefront) to
-// call the External Stock API (see routes/external.js). The plaintext key
+// Storely POS removed the External API, online orders, store connectors and
+// MCP. ApiKey, Order, OrderItem and Integration stay in the schema so
+// existing databases keep their data and need no destructive migration;
+// nothing in the app reads or writes them any more.
+//
+// (Historical) A credential for an external system (e.g. an e-commerce storefront) to
+// call the External Stock API. The plaintext key
 // is shown to the admin exactly once, at creation — only its SHA-256 hash
 // is ever stored, same principle as a password hash. `webhookUrl`, when
 // set, is where this integration is notified (HMAC-signed with its own

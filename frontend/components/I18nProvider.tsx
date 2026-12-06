@@ -44,7 +44,7 @@ export function I18nProvider({
   }, []);
 
   const toggleLanguage = useCallback(() => {
-    setLanguage(language === "en" ? "es" : "en");
+    setLanguage(language === "en" ? "si" : "en");
   }, [language, setLanguage]);
 
   const t = useCallback(
