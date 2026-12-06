@@ -9,12 +9,12 @@ const { sendMail } = require('./mailer');
 const { getSettings } = require('./settings');
 const { httpError } = require('./http');
 
-const { esc } = require('./format');
+const { esc, formatMoney } = require('./format');
 async function buildSummary(shop, start, end, label) {
   const to = dayKey(new Date(end.getTime() - 1));
   const o = await overview(dayKey(start), to);
   const sym = shop.currencySymbol;
-  const m = (n) => `${sym} ${Number(n).toFixed(2)}`;
+  const m = (n) => formatMoney(sym, n);
   const low = await prisma.product.findMany({ where: { stock: { lte: shop.lowStockAlert } }, orderBy: { stock: 'asc' }, take: 10 });
   const t = o.totals;
   const sign = (n) => `${n >= 0 ? '▲' : '▼'} ${Math.abs(n)}%`;

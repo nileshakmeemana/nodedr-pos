@@ -1,4 +1,5 @@
 import { clsx } from "clsx";
+import { figureSize } from "@/lib/format";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
   return (
@@ -50,7 +51,7 @@ export function StatCard({
   return (
     <div className={clsx("rise rounded-2xl border p-5", accent ? "border-transparent bg-[var(--green-900)] text-white" : "card-surface")} style={{ "--i": index } as React.CSSProperties}>
       <p className={clsx("text-xs font-medium", accent ? "text-white/70" : "text-foreground-muted")}>{label}</p>
-      <p className="num-xl mt-2">{value}</p>
+      <p className="num-xl mt-2 break-words" style={{ fontSize: typeof value === "string" ? figureSize(value) : undefined }}>{value}</p>
       {sub && <div className={clsx("mt-2 text-xs", accent ? "text-white/70" : "text-foreground-muted")}>{sub}</div>}
     </div>
   );

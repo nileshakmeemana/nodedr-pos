@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { useTranslation } from "@/components/I18nProvider";
 import { paymentMethodLabel } from "@/lib/enumLabels";
 import { useSalesAnalytics } from "@/hooks/useInvoices";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatCompact } from "@/lib/format";
 
 const PAYMENT_COLORS: Record<string, string> = {
   CASH: "var(--color-warning)",
@@ -83,6 +83,7 @@ export function SalesCharts({ sym }: { sym: string }) {
                 axisLine={false}
                 tickLine={false}
                 width={48}
+                tickFormatter={(v: number) => formatCompact(v)}
               />
               <Tooltip
                 cursor={{ stroke: "var(--color-border)", strokeDasharray: "3 3" }}
@@ -139,7 +140,7 @@ export function SalesCharts({ sym }: { sym: string }) {
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <p className="text-[11px] text-foreground-muted">{t("salesCharts.total")}</p>
-                <p className="text-base font-bold text-foreground">{money(paymentTotal)}</p>
+                <p className={`${money(paymentTotal).length > 12 ? "text-xs" : "text-base"} font-bold text-foreground`}>{money(paymentTotal)}</p>
               </div>
             </div>
 
@@ -155,7 +156,7 @@ export function SalesCharts({ sym }: { sym: string }) {
                     <span className="min-w-0 flex-1 truncate font-medium text-foreground">{paymentMethodLabel(t, m.method)}</span>
                     <span className="shrink-0 text-foreground-muted">{m.count}×</span>
                     <span className="w-11 shrink-0 text-right text-foreground-muted">{pct.toFixed(0)}%</span>
-                    <span className="w-20 shrink-0 text-right font-medium text-foreground">{money(m.revenue)}</span>
+                    <span className="shrink-0 whitespace-nowrap text-right font-medium text-foreground">{money(m.revenue)}</span>
                   </div>
                 );
               })}
@@ -185,7 +186,7 @@ export function SalesCharts({ sym }: { sym: string }) {
                   {p.name}
                 </span>
                 <span className="order-4 shrink-0 text-right text-sm text-foreground-muted sm:order-5 sm:w-20">{p.quantity} {t("salesCharts.sold")}</span>
-                <span className="order-5 shrink-0 text-right text-sm font-semibold text-foreground sm:order-6 sm:w-24">
+                <span className="order-5 shrink-0 whitespace-nowrap text-right text-sm font-semibold text-foreground sm:order-6 sm:min-w-24">
                   {money(p.revenue)}
                 </span>
                 <div className="order-6 h-1.5 w-full shrink-0 overflow-hidden rounded-full bg-surface-muted sm:order-4 sm:w-auto sm:flex-1">

@@ -18,7 +18,11 @@ test("roles: admin everything, franchisor read-only reports, staff only what was
 });
 
 test("money: symbol first, two decimals, bad numbers show as zero, default symbol when unset", () => {
-  assert.equal(formatMoney(1234.5, "€"), "€ 1234.50");
+  assert.equal(formatMoney(1234.5, "€"), "€ 1,234.50");
+  assert.equal(formatMoney(360000), "Rs. 360,000.00");
+  assert.equal(formatMoney(1234567.891), "Rs. 1,234,567.89");
+  assert.equal(formatMoney(-2500), "Rs. -2,500.00");
+  assert.equal(formatMoney(-0.004), "Rs. 0.00");
   assert.equal(formatMoney(Number.NaN, "€"), "€ 0.00");
   assert.equal(formatMoney(2), "Rs. 2.00");
   assert.equal(currencySymbolOf(undefined), "Rs.");

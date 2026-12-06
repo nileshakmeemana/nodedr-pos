@@ -1,20 +1,16 @@
 "use client";
 
-import { useTranslation } from "@/components/I18nProvider";
+import { useSyncStatus } from "@/hooks/useSyncStatus";
 
+// "Storely POS v1.7.0" — the version comes from the API (/api/health), so it
+// always shows what is actually running. The licence and source-code notice
+// lives in Settings → Updates.
 export function BrandFooter({ className }: { className?: string }) {
-  const { t } = useTranslation();
+  const { data } = useSyncStatus();
   return (
     <p className={`text-center text-[11px] leading-tight text-foreground/40 ${className ?? ""}`}>
-      {t("brand.developedBy")}{" "}
-      <a
-        href="https://www.nodedr.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="font-medium text-foreground/60 hover:text-brand hover:underline"
-      >
-        NodeDR Infotech Private Limited
-      </a>
+      <span className="font-semibold text-foreground/60">Storely POS</span>
+      {data?.version && <span className="tabular"> v{data.version}</span>}
     </p>
   );
 }

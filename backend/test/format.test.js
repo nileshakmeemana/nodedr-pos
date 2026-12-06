@@ -2,8 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { formatMoney, esc, csvCell } = require('../src/lib/format');
 
-test('formatMoney: symbol, space, two decimals', () => {
-  assert.equal(formatMoney('Rs.', 1234.5), 'Rs. 1234.50');
+test('formatMoney: symbol, space, thousands separators, two decimals', () => {
+  assert.equal(formatMoney('Rs.', 1234.5), 'Rs. 1,234.50');
+  assert.equal(formatMoney('Rs.', 360000), 'Rs. 360,000.00');
+  assert.equal(formatMoney('Rs.', 1234567.891), 'Rs. 1,234,567.89');
+  assert.equal(formatMoney('Rs.', 999.999), 'Rs. 1,000.00');
+  assert.equal(formatMoney('Rs.', -2500), 'Rs. -2,500.00');
+  assert.equal(formatMoney('Rs.', -0.004), 'Rs. 0.00');
+  assert.equal(formatMoney('Rs.', 'abc'), 'Rs. 0.00');
   assert.equal(formatMoney('€', '7'), '€ 7.00');
 });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { figureSize, formatMoney } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { FileText, Gift, Wallet } from "lucide-react";
@@ -53,7 +54,7 @@ export default function CustomerPortal() {
         )}
         <div className="card-surface p-4">
           <Wallet className="mb-2 h-5 w-5 text-brand" aria-hidden="true" />
-          <p className="num-xl">{sym} {(data.customer.creditBalance - data.customer.totalDue).toFixed(2)}</p>
+          <p className="num-xl" style={{ fontSize: figureSize(formatMoney(data.customer.creditBalance - data.customer.totalDue, sym)) }}>{formatMoney(data.customer.creditBalance - data.customer.totalDue, sym)}</p>
           <p className="text-xs text-foreground-muted">{data.customer.totalDue > 0 ? t("me.balanceOwed") : t("me.storeCredit")}</p>
         </div>
       </div>
@@ -80,7 +81,7 @@ export default function CustomerPortal() {
                 <span className="block text-sm font-medium">{r.invoiceNumber}</span>
                 <span className="text-xs text-foreground-muted">{new Date(r.createdAt).toLocaleDateString()}</span>
               </span>
-              <span className="tabular text-sm font-semibold">{sym} {r.totalAmount.toFixed(2)}</span>
+              <span className="tabular text-sm font-semibold">{formatMoney(r.totalAmount, sym)}</span>
             </a>
           </li>
         ))}

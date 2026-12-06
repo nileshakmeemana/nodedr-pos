@@ -2,35 +2,24 @@ const express = require('express');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { requireAuth, requireAdmin, requirePasswordConfirm } = require('../middleware/auth');
-const { buildUpiUri } = require('../lib/upi');
-const { CURRENCIES } = require('../lib/currency');
+const { CURRENCIES, DEFAULT_CURRENCY } = require('../lib/currency');
 const { parseRates, refreshLiveRates, saveRates } = require('../lib/fx');
 const { encryptJson, decryptJson } = require('../lib/secretBox');
 const terminal = require('../lib/terminal');
 const { receiptUrl } = require('../lib/publicLink');
 
 const { getSettings } = require('../lib/settings');
+const { formatMoney } = require('../lib/format');
 const { publicBaseUrl } = require('../lib/http');
 const { withCountryPrefix } = require('../lib/region');
 const router = express.Router();
 router.use(requireAuth);
 
-// GET /api/payments/upi?amount=&ref= — UPI deep link for the exact sale
-// amount; the POS renders it as a QR the customer scans.
-router.get('/upi', async (req, res) => {
-  const shop = await getSettings();
-  if (!shop?.upiId) return res.status(409).json({ error: 'Add your UPI id in Settings > Payments first' });
-  const amount = Number(req.query.amount);
-  if (!(amount > 0) || amount > 10_000_000) return res.status(400).json({ error: 'Invalid amount' });
-  const ref = String(req.query.ref || '').slice(0, 35);
-  res.json({ vpa: shop.upiId, amount, uri: buildUpiUri({ vpa: shop.upiId, name: shop.shopName, amount, note: ref ? `Bill ${ref}` : undefined, ref: ref || undefined }) });
-});
-
 // ---- multi-currency --------------------------------------------------------
 
 router.get('/fx', async (req, res) => {
   const s = await getSettings();
-  res.json({ base: s?.currencyCode || 'INR', rates: parseRates(s), updatedAt: s?.fxUpdatedAt || null });
+  res.json({ base: s?.currencyCode || DEFAULT_CURRENCY, rates: parseRates(s), updatedAt: s?.fxUpdatedAt || null });
 });
 
 const ratesSchema = z.object({ rates: z.record(z.string().regex(/^[A-Z]{3}$/), z.number().positive().max(1e9)) });
@@ -125,7 +114,7 @@ router.get('/share/:invoiceId', async (req, res) => {
   if (!inv || !shop) return res.status(404).json({ error: 'Invoice not found' });
   const base = publicBaseUrl(req);
   const link = receiptUrl(base, inv.id);
-  const text = `Thank you for shopping at ${shop.shopName}!\nBill ${inv.invoiceNumber}: ${shop.currencySymbol} ${inv.totalAmount.toFixed(2)}\nYour receipt: ${link}`;
+  const text = `Thank you for shopping at ${shop.shopName}!\nBill ${inv.invoiceNumber}: ${formatMoney(shop.currencySymbol, inv.totalAmount)}\nYour receipt: ${link}`;
   const phone = withCountryPrefix(shop, String(req.query.phone || inv.customerPhone || '').replace(/\D/g, ''));
   const whatsappUrl = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
   res.json({ whatsappUrl, receiptUrl: link, text, hasPhone: Boolean(phone) });

@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CircleDollarSign, Download, ShoppingBag, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Badge, Delta, PageHeader } from "@/components/ui/Bits";
@@ -13,13 +12,10 @@ import { useInvoices, useSalesAnalytics, useSalesSummary } from "@/hooks/useInvo
 import { useDueSummary, useTopDueCustomers } from "@/hooks/useCustomers";
 import { useShopSettings } from "@/hooks/useShopSettings";
 import { useMe } from "@/hooks/useAuth";
-import { api } from "@/lib/api";
-import { can, isFranchisor } from "@/lib/perm";
-import { formatMoney, currencySymbolOf } from "@/lib/format";
+import { isFranchisor } from "@/lib/perm";
+import { figureSize, formatMoney, currencySymbolOf } from "@/lib/format";
 import { useTranslation } from "@/components/I18nProvider";
-import { orderStatusLabel } from "@/lib/enumLabels";
 import type { TranslationKey } from "@/lib/i18n";
-import type { Order } from "@/lib/types";
 
 const SalesCharts = dynamic(() => import("@/components/SalesCharts").then((m) => m.SalesCharts), { ssr: false, loading: () => <div className="h-64 animate-pulse rounded-2xl bg-surface-muted" /> });
 
@@ -28,7 +24,7 @@ const pct = (cur?: number, prev?: number) => (cur == null || prev == null || pre
 export default function DashboardPage() {
   const router = useRouter();
   const { t, language } = useTranslation();
-  const locale = language === "es" ? "es-ES" : "en-US";
+  const locale = language === "si" ? "si-LK" : "en-US";
   const { data: me } = useMe();
   const { data: shop } = useShopSettings();
   const { data: lowStock } = useLowStock();
@@ -37,8 +33,6 @@ export default function DashboardPage() {
   const { data: analytics } = useSalesAnalytics();
   const { data: dueSummary } = useDueSummary();
   const { data: topDue } = useTopDueCustomers(5);
-  const wantsOrders = can(me, "orders");
-  const { data: orders } = useQuery({ queryKey: ["orders", "open"], queryFn: () => api.get<Order[]>("/orders?status=NEW,PACKING,READY"), enabled: wantsOrders, refetchInterval: 15_000, refetchOnWindowFocus: true });
 
   // Franchisor accounts only have the consolidated hub views.
   useEffect(() => {
@@ -113,11 +107,7 @@ export default function DashboardPage() {
         </div>
 
         <ListCard i={6} span="lg:col-span-4" title={t("dashboard.lowInventory")} href="/inventory" empty={t("dashboard.allAbove", { threshold: lowStock?.threshold ?? 5 })} rows={(lowStock?.products ?? []).slice(0, 6).map((p) => ({ k: p.id, a: p.name, b: p.barcode, end: <Badge tone="warn">{t("dashboard.left", { count: Math.round(p.stock * 1000) / 1000 })}</Badge> }))} />
-        {wantsOrders ? (
-          <ListCard i={7} span="lg:col-span-4" title={t("dashboard.onlineOrders")} href="/orders" empty={t("dashboard.noOpenOrders")} rows={(orders ?? []).slice(0, 6).map((o) => ({ k: o.id, a: o.customerName, b: `${o.pickupCode} · ${t("dashboard.items", { count: o.items.length })}`, end: <Badge tone={o.status === "READY" ? "good" : "brand"}>{orderStatusLabel(t, o.status)}</Badge> }))} />
-        ) : (
-          <ListCard i={7} span="lg:col-span-4" title={t("dashboard.recentInvoices")} href="/sales" empty={t("dashboard.noSales")} rows={(invoices ?? []).slice(0, 6).map((v) => ({ k: v.id, a: v.invoiceNumber, b: v.customerName, end: <span className="tabular text-sm font-semibold">{money(v.totalAmount)}</span> }))} />
-        )}
+        <ListCard i={7} span="lg:col-span-4" title={t("dashboard.recentInvoices")} href="/sales" empty={t("dashboard.noSales")} rows={(invoices ?? []).slice(0, 6).map((v) => ({ k: v.id, a: v.invoiceNumber, b: v.customerName, end: <span className="tabular text-sm font-semibold">{money(v.totalAmount)}</span> }))} />
         <ListCard i={8} span="lg:col-span-4" title={t("dashboard.customersWithDues")} href="/customers" empty={t("dashboard.noDues")} rows={(topDue ?? []).map((c) => ({ k: c.id, a: c.name, b: c.phone, end: <Badge tone="bad">{money(c.totalDue)}</Badge> }))} />
       </div>
 
@@ -133,7 +123,7 @@ function Kpi({ i, span, icon: Icon, label, value, sub, accent, tone }: { i: numb
         <Icon className={`h-4 w-4 ${accent ? "text-white/80" : tone === "bad" ? "text-danger" : tone === "warn" ? "text-warning" : "text-brand"}`} aria-hidden="true" />
         <p className={`text-xs font-medium ${accent ? "text-white/75" : "text-foreground-muted"}`}>{label}</p>
       </div>
-      <p className="num-xl mt-3 truncate">{value}</p>
+      <p className="num-xl mt-3 truncate" style={{ fontSize: figureSize(String(value)) }}>{value}</p>
       {sub && <div className={`mt-2 text-xs ${accent ? "text-white/75" : "text-foreground-muted"}`}>{sub}</div>}
     </div>
   );

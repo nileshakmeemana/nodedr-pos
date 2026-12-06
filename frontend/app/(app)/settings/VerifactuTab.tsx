@@ -1,5 +1,6 @@
 "use client";
 
+import { formatAmount } from "@/lib/format";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/Card";
@@ -123,7 +124,7 @@ export function VerifactuTab() {
           records are reported to the agency (AEAT) with your own certificate.
         </p>
         <div role="note" className="rounded-xl border border-border p-3 text-sm">
-          <strong>Implemented, not certified.</strong> It has not been run against the live AEAT portal and NODEDR has not issued its
+          <strong>Implemented, not certified.</strong> It has not been run against the live AEAT portal and the Storely POS maintainers have not issued its
           Declaración Responsable. Test with AEAT&rsquo;s pre-production portal and ask your gestor before relying on it.
         </div>
         {data.problems.length > 0 && (
@@ -232,7 +233,7 @@ export function VerifactuTab() {
                       {r.invoiceNumber} <span className="text-foreground-muted">{r.invoiceType}</span>
                     </td>
                     <td className="py-2 pr-4">{r.issueDate}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums">{(r.totalCents / 100).toFixed(2)}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums">{formatAmount(r.totalCents / 100)}</td>
                     <td className={`py-2 pr-4 ${r.status === "REJECTED" ? "text-danger" : ""}`}>
                       {STATUS[r.status]}
                       {r.errorText && (

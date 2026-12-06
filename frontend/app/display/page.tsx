@@ -1,7 +1,7 @@
 "use client";
 
+import { formatMoney } from "@/lib/format";
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
 import { DISPLAY_CHANNEL, type DisplayState } from "@/lib/display";
 import { useTranslation } from "@/components/I18nProvider";
 
@@ -55,26 +55,7 @@ export default function CustomerDisplay() {
     };
   }, []);
 
-  const [qr, setQr] = useState<string | null>(null);
-  const upiUri = s?.upiUri ?? null;
-  useEffect(() => {
-    let cancelled = false;
-    if (!upiUri) {
-      setQr(null);
-      return;
-    }
-    QRCode.toDataURL(upiUri, { margin: 1, width: 480, errorCorrectionLevel: "M" })
-      .then((d) => !cancelled && setQr(d))
-      .catch(() => !cancelled && setQr(null));
-    return () => {
-      cancelled = true;
-    };
-  }, [upiUri]);
-
-  // The QR may include a previous balance, so show the exact amount it encodes.
-  const qrAmount = upiUri ? Number(new URLSearchParams(upiUri.split("?")[1] ?? "").get("am")) || (s?.total ?? 0) : 0;
-
-  const money = (n: number) => `${s?.symbol ?? ""} ${n.toFixed(2)}`;
+  const money = (n: number) => formatMoney(n, s?.symbol ?? "");
   const idle = !s || (s.lines.length === 0 && !s.thankYou);
 
   return (
@@ -97,20 +78,6 @@ export default function CustomerDisplay() {
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <p className="text-5xl font-semibold tracking-tight">{t("display.thankYou")}</p>
           <p className="text-lg text-white/70">{t("display.visitAgain")}</p>
-        </div>
-      ) : upiUri ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-          <p className="text-2xl text-white/70">{t("display.scanToPay")}</p>
-          <p className="tabular text-6xl font-semibold tracking-[-0.03em]">{money(qrAmount)}</p>
-          <div className="rounded-3xl bg-white p-5">
-            {qr ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={qr} alt={t("display.qrPaymentAlt", { amount: money(qrAmount) })} width={320} height={320} />
-            ) : (
-              <div className="h-80 w-80 animate-pulse rounded bg-neutral-200" />
-            )}
-          </div>
-          <p className="text-sm text-white/60">{t("display.amountPrefilled")}</p>
         </div>
       ) : idle ? (
         <div className="flex flex-1 items-center justify-center text-center">

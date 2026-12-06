@@ -17,7 +17,7 @@ import { useToast } from "@/components/Toast";
 import { useTranslation } from "@/components/I18nProvider";
 import { usePasswordConfirm } from "@/components/PasswordConfirm";
 import { api, ApiError, describeApiError } from "@/lib/api";
-import { formatMoney, round2, currencySymbolOf } from "@/lib/format";
+import { formatAmount, formatMoney, round2, currencySymbolOf } from "@/lib/format";
 import { openReceiptPrint } from "@/lib/print";
 import { effectivePrice, quoteSale } from "@/lib/quote";
 import { postDisplay } from "@/lib/display";
@@ -25,7 +25,6 @@ import { paymentSoundEnabled, playPaymentConfirmation, setPaymentSoundEnabled } 
 import { resolveScan } from "@/lib/scanResolve";
 import { readScaleKg, scaleSupported } from "@/lib/scale";
 import { SerialPrompt } from "@/components/pos/SerialPrompt";
-import { UpiQr } from "@/components/pos/UpiQr";
 import { CustomerDisplayLink } from "@/components/pos/CustomerDisplayLink";
 import { TerminalCharge } from "@/components/pos/TerminalCharge";
 import { ShareActions } from "@/components/pos/ShareActions";
@@ -58,7 +57,6 @@ export default function PosPage() {
   const [discountValue, setDiscountValue] = useState(0);
   const [pointsRedeemed, setPointsRedeemed] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CASH");
-  const [upiUri, setUpiUri] = useState<string | null>(null);
   const [displayLinkOpen, setDisplayLinkOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   useEffect(() => setSoundOn(paymentSoundEnabled()), []);
@@ -270,7 +268,7 @@ export default function PosPage() {
       queryClient.invalidateQueries({ queryKey: queryKeys.customers });
       setCompletedSale({ id: invoice.id, invoiceNumber: invoice.invoiceNumber, totalAmount: invoice.totalAmount });
       const paidCash = invoice.paymentMethod === "CASH";
-      // Soundbox-style confirmation: chime for every sale, spoken for UPI/card.
+      // Soundbox-style confirmation: chime for every sale, spoken for card.
       playPaymentConfirmation(`${money(invoice.totalAmount)}`, !paidCash);
       resetSale();
       // Cash sale + a drawer on the receipt printer: kick it open (best effort).
@@ -355,10 +353,9 @@ export default function PosPage() {
       discount: quote.discountAmount,
       tax: quote.taxAmount,
       total: quote.total,
-      upiUri: paymentMethod === "UPI" && collectTotal > 0 ? upiUri : null,
       thankYou: cart.length === 0 && !!completedSale,
     });
-  }, [cart, quote, shop?.shopName, sym, completedSale, paymentMethod, collectTotal, upiUri]);
+  }, [cart, quote, shop?.shopName, sym, completedSale]);
 
   const maxRedeemable = customer && shop?.loyaltyEnabled ? customer.loyaltyPoints : 0;
 
@@ -625,7 +622,7 @@ export default function PosPage() {
           <Card className="flex flex-col gap-3 p-5">
             <h2 className="text-base font-semibold text-foreground">{t("pos.customer")}</h2>
             <div className="flex items-end gap-2">
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <Field
                   label={t("pos.phone")}
                   value={customerPhone}
@@ -744,8 +741,8 @@ export default function PosPage() {
             </div>
 
             <h2 className="mt-2 text-base font-semibold text-foreground">{t("pos.payment")}</h2>
-            <div className="grid grid-cols-3 gap-2">
-              {(["CASH", "UPI", "CARD"] as PaymentMethod[]).map((m) => (
+            <div className="grid grid-cols-2 gap-2">
+              {(["CASH", "CARD"] as PaymentMethod[]).map((m) => (
                 <button
                   key={m}
                   type="button"
@@ -766,7 +763,6 @@ export default function PosPage() {
                 </button>
               ))}
             </div>
-            {paymentMethod === "UPI" && shop?.upiId && collectTotal > 0 && <UpiQr amount={collectTotal} onUri={setUpiUri} />}
             {paymentMethod === "CARD" && shop?.terminalProvider && shop.terminalProvider !== "none" && collectTotal > 0 && (
               <TerminalCharge amount={collectTotal} reference="POS" paymentId={terminalPaymentId} onPaid={setTerminalPaymentId} />
             )}
@@ -784,12 +780,12 @@ export default function PosPage() {
             )}
             {paymentMethod === "CASH" && payCurrency && fxRate > 0 && (
               <p className="rounded-lg bg-brand-soft px-3 py-2 text-xs text-brand">
-                1 {payCurrency} = {formatMoney(fxRate, sym)} · {formatMoney(collectTotal, sym)} = <b className="tabular">{round2(collectTotal / fxRate).toFixed(2)} {payCurrency}</b>
+                1 {payCurrency} = {formatMoney(fxRate, sym)} · {formatMoney(collectTotal, sym)} = <b className="tabular">{formatAmount(round2(collectTotal / fxRate))} {payCurrency}</b>
               </p>
             )}
             {paymentMethod === "CASH" && (
               <div className="flex items-end gap-2">
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <Field
                     label={payCurrency && fxRate ? t("pos.amountReceivedCurrency", { currency: payCurrency }) : t("pos.amountReceived")}
                     type="number"

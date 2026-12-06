@@ -90,7 +90,8 @@ export function UpdatesTab() {
   if (isLoading) return <p className="text-sm text-foreground/50">{t("settings.updates.checking")}</p>;
 
   return (
-    <Card className="flex max-w-2xl flex-col gap-5 p-6">
+    <div className="flex max-w-2xl flex-col gap-6">
+    <Card className="flex flex-col gap-5 p-6">
       <div>
         <h2 className="text-lg font-semibold text-foreground">{t("settings.updates.title")}</h2>
         <p className="mt-1 text-sm text-foreground-muted">
@@ -156,6 +157,27 @@ export function UpdatesTab() {
         </Button>
         {data?.checkedAt && <span className="ml-3 text-xs text-foreground-muted">{t("settings.updates.lastChecked", { time: new Date(data.checkedAt).toLocaleTimeString() })}</span>}
       </div>
+    </Card>
+    <AboutCard version={data?.current} />
+    </div>
+  );
+}
+
+// Licence notice. Storely POS is a modified version of NodeDR POS, which is
+// licensed under the GNU AGPL-3.0: anyone who uses this app over a network
+// must be offered its source code, and this is where the app does that.
+function AboutCard({ version }: { version?: string }) {
+  const { t } = useTranslation();
+  const link = "font-medium text-brand hover:underline";
+  return (
+    <Card className="flex flex-col gap-2 p-6">
+      <h2 className="text-base font-semibold text-foreground">{t("settings.about.title")}</h2>
+      <p className="text-sm text-foreground-muted">
+        Storely POS{version ? ` v${version}` : ""} · {t("settings.about.basedOn")}{" "}
+        <a href="https://github.com/Raktim94/nodedr-pos" target="_blank" rel="noopener noreferrer" className={link}>NodeDR POS</a>
+        {" · "}{t("settings.about.licence")}{" · "}
+        <a href="https://github.com/nileshakmeemana/nodedr-pos" target="_blank" rel="noopener noreferrer" className={link}>{t("brand.sourceCode")}</a>
+      </p>
     </Card>
   );
 }
