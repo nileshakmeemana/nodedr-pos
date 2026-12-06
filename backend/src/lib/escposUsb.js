@@ -22,7 +22,22 @@
 // `compose up` when no printer is attached.
 const fs = require('fs');
 const { execFileSync } = require('child_process');
-const usb = require('usb');
+
+// libusb is loaded on first use: on Windows the spooler does the printing and
+// libusb is only a fallback, so a native-module problem must never stop the
+// print routes from loading.
+let usbModule;
+function usbLib() {
+  if (usbModule === undefined) {
+    try {
+      usbModule = require('usb');
+    } catch (err) {
+      console.error('[print] libusb unavailable:', err.message);
+      usbModule = null;
+    }
+  }
+  return usbModule;
+}
 
 const PRINTER_INTERFACE_CLASS = 7;
 const USBLP_MAJOR = 180; // major device number of the kernel usblp driver
@@ -163,6 +178,8 @@ async function probeCharDevices() {
 // that can't be opened (wrong permissions, host controllers, hubs, devices
 // that vanished mid-scan) are skipped rather than aborting the whole scan.
 function findPrinterInterface() {
+  const usb = usbLib();
+  if (!usb) return null;
   for (const device of usb.getDeviceList()) {
     let opened = false;
     try {
@@ -244,12 +261,65 @@ async function sendViaLibusb(buffer) {
   return true;
 }
 
+// --- Windows: the print spooler --------------------------------------------
+
+const ROLE_WORD = { receipt: 'receipt', label: 'label' };
+
+// The installed Windows printer for this role, or a PrinterNotFoundError that
+// says what to do about it.
+async function windowsPrinterFor(role) {
+  const { listPrinters } = require('./windowsDevices');
+  const { readAssignments, pickPrinter } = require('./printerSetup');
+  const printers = await listPrinters();
+  const pick = pickPrinter(role, printers.list, readAssignments());
+  if (pick.name) return pick.name;
+  const word = ROLE_WORD[role] || 'receipt';
+  if (pick.reason === 'missing') {
+    throw new PrinterNotFoundError(
+      `The ${word} printer "${pick.wanted}" is not installed on this computer any more. Choose the ${word} printer again in Settings → Devices.`
+    );
+  }
+  if (pick.reason === 'onlyOther') {
+    const other = word === 'label' ? 'receipt' : 'label';
+    throw new PrinterNotFoundError(
+      `Only a ${other} printer is connected. If it should print ${word}s too, choose it as the ${word} printer in Settings → Devices.`
+    );
+  }
+  if (pick.reason === 'ambiguous') {
+    throw new PrinterNotFoundError(`Several printers are connected. Choose which one is the ${word} printer in Settings → Devices.`);
+  }
+  return null;
+}
+
+async function sendViaWindows(buffer, role) {
+  const name = await windowsPrinterFor(role);
+  if (!name) return false;
+  const { spoolRaw } = require('./windowsDevices');
+  await spoolRaw(name, buffer, role === 'label' ? 'Storely POS label' : 'Storely POS receipt');
+  return true;
+}
+
 // --- Public API ----------------------------------------------------------
 
-// Tries the kernel char device first (matches a working `echo > /dev/usb/lp0`
-// and handles vendor-class printers), then libusb. Throws PrinterNotFoundError
-// only when neither transport can reach a printer.
-async function sendRaw(buffer) {
+// On Windows: the installed printer for the role (receipt or label) through
+// the spooler, then libusb for a printer set up with the WinUSB driver.
+// Elsewhere: the kernel char device first (matches a working
+// `echo > /dev/usb/lp0` and handles vendor-class printers), then libusb.
+// Throws PrinterNotFoundError only when no route reaches a printer.
+async function sendRaw(buffer, { role = 'receipt' } = {}) {
+  if (process.platform === 'win32') {
+    if (await sendViaWindows(buffer, role)) return;
+    try {
+      if (await sendViaLibusb(buffer)) return;
+    } catch (err) {
+      if (err instanceof PrinterNotFoundError) throw err;
+      // a WinUSB device that failed mid-transfer — fall through to the advice
+    }
+    throw new PrinterNotFoundError(
+      'Windows has no printer installed for this. Connect and switch on the printer, install its Windows driver (from the maker, or "Generic / Text Only" on the USB001 port), then pick it in Settings → Devices.'
+    );
+  }
+
   let charDeviceError = null;
   try {
     if (await sendViaCharDevice(buffer)) return;
@@ -259,13 +329,9 @@ async function sendRaw(buffer) {
     charDeviceError = err;
   }
 
-  try {
-    if (await sendViaLibusb(buffer)) return;
-  } catch (err) {
-    // A concrete libusb failure (busy, no endpoint, etc.) is more useful than
-    // the generic char-device error, so surface it.
-    throw err;
-  }
+  // A concrete libusb failure (busy, no endpoint, etc.) is more useful than
+  // the generic char-device error, so it propagates as is.
+  if (await sendViaLibusb(buffer)) return;
 
   // Neither transport found a printer.
   if (charDeviceError) {
@@ -278,4 +344,4 @@ async function sendRaw(buffer) {
   );
 }
 
-module.exports = { sendRaw, findPrinterInterface, probeCharDevices, PrinterNotFoundError };
+module.exports = { sendRaw, findPrinterInterface, probeCharDevices, windowsPrinterFor, PrinterNotFoundError };
