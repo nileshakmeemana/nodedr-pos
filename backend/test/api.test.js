@@ -13,7 +13,8 @@ test.before(async () => {
   assert.equal(reg.status, 201, JSON.stringify(reg.data));
   const login = await admin.post('/api/auth/login', { email: 'o@example.com', password: PW });
   assert.equal(login.status, 200, JSON.stringify(login.data));
-  const s = await admin.post('/api/settings', { shopName: 'Test Shop', address1: '1 Main St', gstEnabled: true, upiId: 'shop@okbank' });
+  // An Indian shop (GST, +91 phones): the app default is now LKR, so say INR.
+  const s = await admin.post('/api/settings', { shopName: 'Test Shop', address1: '1 Main St', gstEnabled: true, currencyCode: 'INR' });
   assert.equal(s.status, 201, JSON.stringify(s.data));
 });
 test.after(() => srv?.stop());
@@ -24,7 +25,7 @@ test('IMEI / serial: off by default, captured only at sale, one sale per unit, r
   // Feature is OFF by default: a flagged product sells like any other and serials are ignored.
   assert.equal((await admin.get('/api/settings')).data.serialTracking, false);
   const off = await admin.post('/api/products', { barcode: 'PH-0', name: 'Phone Off', purchasePrice: 1, sellingPrice: 10, taxRate: 0, trackSerial: true, warrantyMonths: 6, stock: 3 });
-  const offSale = await admin.post('/api/invoices', { items: [{ productId: off.data.id, quantity: 1 }], paymentMethod: 'UPI' });
+  const offSale = await admin.post('/api/invoices', { items: [{ productId: off.data.id, quantity: 1 }], paymentMethod: 'CARD' });
   assert.equal(offSale.status, 201, JSON.stringify(offSale.data));
 
   assert.equal((await admin.put('/api/settings', { serialTracking: true, confirmPassword: PW })).status, 200);
@@ -37,14 +38,14 @@ test('IMEI / serial: off by default, captured only at sale, one sale per unit, r
   assert.equal((await admin.get('/api/products/scan/490154203237518')).status, 404, 'an IMEI is not a stock lookup key');
 
   // At sale: IMEI required, one per unit, checksum-validated.
-  const none = await admin.post('/api/invoices', { items: [{ productId: phone.id, quantity: 1 }], paymentMethod: 'UPI' });
+  const none = await admin.post('/api/invoices', { items: [{ productId: phone.id, quantity: 1 }], paymentMethod: 'CARD' });
   assert.equal(none.status, 400);
-  const badLuhn = await admin.post('/api/invoices', { items: [{ productId: phone.id, quantity: 1, serials: ['490154203237519'] }], paymentMethod: 'UPI' });
+  const badLuhn = await admin.post('/api/invoices', { items: [{ productId: phone.id, quantity: 1, serials: ['490154203237519'] }], paymentMethod: 'CARD' });
   assert.equal(badLuhn.status, 400);
-  const two = await admin.post('/api/invoices', { items: [{ productId: phone.id, quantity: 2, serials: ['490154203237518'] }], paymentMethod: 'UPI' });
+  const two = await admin.post('/api/invoices', { items: [{ productId: phone.id, quantity: 2, serials: ['490154203237518'] }], paymentMethod: 'CARD' });
   assert.equal(two.status, 400);
 
-  const sale = await admin.post('/api/invoices', { items: [{ productId: phone.id, quantity: 1, serials: ['490154203237518'] }], paymentMethod: 'UPI', customerName: 'Asha', customerPhone: '9999900000' });
+  const sale = await admin.post('/api/invoices', { items: [{ productId: phone.id, quantity: 1, serials: ['490154203237518'] }], paymentMethod: 'CARD', customerName: 'Asha', customerPhone: '9999900000' });
   assert.equal(sale.status, 201, JSON.stringify(sale.data));
   assert.equal(sale.data.totalAmount, 11800);
   assert.equal((await admin.get('/api/products')).data.find((x) => x.id === phone.id).stock, 4);
@@ -55,7 +56,7 @@ test('IMEI / serial: off by default, captured only at sale, one sale per unit, r
   assert.ok(w.data.daysLeft > 360);
 
   // The same unit cannot be sold twice...
-  const dup = await admin.post('/api/invoices', { items: [{ productId: phone.id, quantity: 1, serials: ['490154203237518'] }], paymentMethod: 'UPI' });
+  const dup = await admin.post('/api/invoices', { items: [{ productId: phone.id, quantity: 1, serials: ['490154203237518'] }], paymentMethod: 'CARD' });
   assert.equal(dup.status, 409);
   assert.match(dup.data.error, /already sold/);
   // ...a return must name the IMEI...
@@ -66,7 +67,7 @@ test('IMEI / serial: off by default, captured only at sale, one sale per unit, r
   assert.equal((await admin.get('/api/warranty/490154203237518')).data.warranty, 'RETURNED');
   assert.equal((await admin.get('/api/products')).data.find((x) => x.id === phone.id).stock, 5);
   // ...and then the unit can be sold again.
-  const again = await admin.post('/api/invoices', { items: [{ productId: phone.id, quantity: 1, serials: ['490154203237518'] }], paymentMethod: 'UPI' });
+  const again = await admin.post('/api/invoices', { items: [{ productId: phone.id, quantity: 1, serials: ['490154203237518'] }], paymentMethod: 'CARD' });
   assert.equal(again.status, 201, JSON.stringify(again.data));
   assert.equal((await admin.get('/api/warranty/490154203237518')).data.warranty, 'ACTIVE');
 });
@@ -81,6 +82,37 @@ test('PDFs: receipt and A4 with serials', async () => {
   }
 });
 
+test('company logo: upload PNG, shown to anonymous screens, SVG refused, replace and remove', async () => {
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  assert.equal((await admin.put('/api/settings/logo', { image: `data:image/png;base64,${png}` })).status, 401, 'needs the password re-entered');
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>').toString('base64');
+  assert.equal((await admin.put('/api/settings/logo', { image: `data:image/svg+xml;base64,${svg}`, confirmPassword: PW })).status, 400);
+  const up = await admin.put('/api/settings/logo', { image: `data:image/png;base64,${png}`, confirmPassword: PW });
+  assert.equal(up.status, 200, JSON.stringify(up.data));
+  assert.match(up.data.logoFile, /^[a-f0-9]{32}\.png$/);
+  const anon = client(srv.base);
+  assert.equal((await anon.get('/api/settings')).data.logoFile, up.data.logoFile);
+  const img = await anon.get(`/api/settings/logo/${up.data.logoFile}`);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  assert.match(img.headers.get('cache-control'), /immutable/);
+  assert.equal((await anon.get('/api/settings/logo/..%2F..%2Fpos.db')).status, 404);
+  assert.equal((await admin.del('/api/settings/logo', { confirmPassword: PW })).status, 204);
+  assert.equal((await anon.get(`/api/settings/logo/${up.data.logoFile}`)).status, 404);
+  assert.equal((await admin.get('/api/settings')).data.logoFile, null);
+});
+
+test('devices: read-only hardware report for signed-in users', async () => {
+  assert.equal((await client(srv.base).get('/api/devices')).status, 401);
+  const r = await admin.get('/api/devices');
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(typeof r.data.platform, 'string');
+  assert.ok(Array.isArray(r.data.printers.list));
+  assert.ok(Array.isArray(r.data.usb.list));
+  for (const d of r.data.usb.list) assert.match(d.id, /^[0-9a-f]{4}:[0-9a-f]{4}$/);
+  assert.equal(typeof r.data.direct.canPrint, 'boolean');
+});
+
 test('signature upload validates image bytes', async () => {
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
   const bad = await admin.put('/api/settings/signature', { image: Buffer.from('<svg onload=alert(1)>').toString('base64'), confirmPassword: PW });
@@ -93,73 +125,6 @@ test('signature upload validates image bytes', async () => {
   const list = await admin.get('/api/invoices');
   const a4 = await admin.get(`/api/print/${list.data[0].id}/pdf?layout=a4`);
   assert.equal(a4.status, 200);
-});
-
-test('API keys: scopes enforced; external bill is idempotent', async () => {
-  const mk = async (scopes) => {
-    const r = await admin.post('/api/api-keys', { name: 'store', scopes, confirmPassword: PW });
-    assert.equal(r.status, 201, JSON.stringify(r.data));
-    return r.data.apiKey;
-  };
-  key = await mk(['products:read', 'bills:write', 'bills:read', 'warranty:read']);
-  writeKey = key;
-  const readOnly = await mk(['products:read']);
-  const auth = (k) => ({ authorization: `Bearer ${k}` });
-  const api = client(srv.base);
-
-  assert.equal((await api.get('/api/external/products')).status, 401);
-  const list = await api.get('/api/external/products', auth(readOnly));
-  assert.equal(list.status, 200);
-  assert.equal(list.data[0].sku, 'PHONE-1');
-
-  const denied = await api.post('/api/external/bills', { externalRef: 'o1', items: [{ sku: 'PHONE-1', quantity: 1, serials: ['SN-ABCD-0001'] }] }, auth(readOnly));
-  assert.equal(denied.status, 403);
-
-  const body = { externalRef: 'order-1001', customer: { name: 'Ravi', phone: '8888800000' }, items: [{ sku: 'PHONE-1', quantity: 1, serials: ['SN-ABCD-0001'] }], paymentMethod: 'UPI' };
-  const b1 = await api.post('/api/external/bills', body, auth(key));
-  assert.equal(b1.status, 201, JSON.stringify(b1.data));
-  assert.equal(b1.data.invoice.totalAmount, 11800);
-  assert.match(b1.data.receiptUrl, /\/api\/public\/receipt\//);
-  const b2 = await api.post('/api/external/bills', body, auth(key));
-  assert.equal(b2.status, 200);
-  assert.equal(b2.data.deduplicated, true);
-  assert.equal(b2.data.invoice.invoiceNumber, b1.data.invoice.invoiceNumber);
-
-  const pdf = await api.get(`/api/external/bills/order-1001/pdf`, auth(key));
-  assert.equal(pdf.data.subarray(0, 4).toString(), '%PDF');
-
-  // signed public link works; tampering does not
-  const link = new URL(b1.data.receiptUrl);
-  const pub = await api.get(link.pathname);
-  assert.equal(pub.status, 200);
-  assert.equal((await api.get(link.pathname.slice(0, -2) + 'xx')).status, 404);
-
-  // a key can't read a bill it didn't create (in-store sale #1)
-  const other = await api.get('/api/external/bills/INV-2026-00001', auth(key));
-  assert.equal(other.status, 404);
-
-  const w = await api.get('/api/external/warranty/SN-ABCD-0001', auth(key));
-  assert.equal(w.status, 200);
-  assert.equal(w.data.invoice.customerPhone, undefined, 'external callers do not get buyer phone');
-});
-
-test('MCP: initialize, list tools by scope, call create_bill', async () => {
-  const hdr = { authorization: `Bearer ${key}`, accept: 'application/json, text/event-stream' };
-  const rpc = async (id, method, params) => {
-    const r = await fetch(`${srv.base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', ...hdr }, body: JSON.stringify({ jsonrpc: '2.0', id, method, params }) });
-    const t = await r.text();
-    const line = t.split('\n').find((l) => l.startsWith('data:'));
-    return JSON.parse(line ? line.slice(5) : t);
-  };
-  const init = await rpc(1, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } });
-  assert.equal(init.result.serverInfo.name, 'nodedr-pos');
-  const tools = await rpc(2, 'tools/list', {});
-  const names = tools.result.tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ['check_warranty', 'create_bill', 'get_bill', 'get_stock', 'search_products']); // key has no orders:write
-  const call = await rpc(3, 'tools/call', { name: 'check_warranty', arguments: { serial: 'SN-ABCD-0001' } });
-  assert.match(call.result.content[0].text, /ACTIVE/);
-  const noAuth = await fetch(`${srv.base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: '{}' });
-  assert.equal(noAuth.status, 401);
 });
 
 // ---------------------------------------------------------------------------
@@ -224,12 +189,12 @@ test('bulk import: preview, errors, duplicates, serials, commit, xlsx', async ()
 
 test('fractional quantities: sell 0.250 kg and keep stock exact', async () => {
   const rice = (await admin.get('/api/products')).data.find((p) => p.name === 'Loose Rice');
-  const sale = await admin.post('/api/invoices', { items: [{ productId: rice.id, quantity: 0.25 }], paymentMethod: 'UPI' });
+  const sale = await admin.post('/api/invoices', { items: [{ productId: rice.id, quantity: 0.25 }], paymentMethod: 'CARD' });
   assert.equal(sale.status, 201, JSON.stringify(sale.data));
   assert.equal(sale.data.totalAmount, 23.75);
   const after = (await admin.get('/api/products')).data.find((p) => p.id === rice.id);
   assert.equal(Math.round(after.stock * 1000) / 1000, 40.25);
-  assert.equal((await admin.post('/api/invoices', { items: [{ productId: rice.id, quantity: 0.0001 }], paymentMethod: 'UPI' })).status, 400);
+  assert.equal((await admin.post('/api/invoices', { items: [{ productId: rice.id, quantity: 0.0001 }], paymentMethod: 'CARD' })).status, 400);
 });
 
 test('permissions: cashier without returns/discount is blocked; discount cap enforced', async () => {
@@ -238,16 +203,16 @@ test('permissions: cashier without returns/discount is blocked; discount cap enf
   const c = client(srv.base);
   assert.equal((await c.post('/api/auth/login', { email: 'c@example.com', password: 'cashier-pass-1' })).status, 200);
   const rice = (await admin.get('/api/products')).data.find((p) => p.name === 'Loose Rice');
-  const ok = await c.post('/api/invoices', { items: [{ productId: rice.id, quantity: 1 }], paymentMethod: 'UPI', discountType: 'percent', discountValue: 10 });
+  const ok = await c.post('/api/invoices', { items: [{ productId: rice.id, quantity: 1 }], paymentMethod: 'CARD', discountType: 'percent', discountValue: 10 });
   assert.equal(ok.status, 201, JSON.stringify(ok.data));
-  const over = await c.post('/api/invoices', { items: [{ productId: rice.id, quantity: 1 }], paymentMethod: 'UPI', discountType: 'percent', discountValue: 11 });
+  const over = await c.post('/api/invoices', { items: [{ productId: rice.id, quantity: 1 }], paymentMethod: 'CARD', discountType: 'percent', discountValue: 11 });
   assert.equal(over.status, 403);
   assert.equal(over.data.code, 'DISCOUNT_LIMIT');
   assert.equal((await c.post('/api/returns', { invoiceId: 1, items: [{ invoiceItemId: 1, quantity: 1 }] })).status, 403);
   assert.equal((await c.get('/api/reports/overview')).status, 403);
   // The same product on two lines is checked as one quantity, not twice against the same stock.
   const stockNow = (await admin.get('/api/products')).data.find((p) => p.id === rice.id).stock;
-  const split = await admin.post('/api/invoices', { items: [{ productId: rice.id, quantity: stockNow }, { productId: rice.id, quantity: stockNow }], paymentMethod: 'UPI' });
+  const split = await admin.post('/api/invoices', { items: [{ productId: rice.id, quantity: stockNow }, { productId: rice.id, quantity: stockNow }], paymentMethod: 'CARD' });
   assert.equal(split.status, 409, JSON.stringify(split.data));
   // Cost and margin data stays with staff who manage stock or read reports.
   assert.ok(!('purchasePrice' in (await c.get('/api/products')).data[0]));
@@ -321,57 +286,6 @@ test('purchasing: suppliers, reorder suggestion, PO receive updates stock + cost
   assert.equal((await admin.post(`/api/purchasing/orders/${po.data.id}/receive`, { items: [{ itemId: po.data.items[0].id, quantity: 1 }] })).status, 409);
 });
 
-test('orders: API order reserves stock, kanban status, hand-over takes stock without billing', async () => {
-  const cola = (await admin.get('/api/products')).data.find((p) => p.name === 'Cola 1L');
-  const k = await admin.post('/api/api-keys', { name: 'orders', scopes: ['products:read', 'orders:write'], confirmPassword: PW });
-  const hdr = { authorization: `Bearer ${k.data.apiKey}` };
-  const api = client(srv.base);
-  const before = (await api.get('/api/external/products?q=Cola', hdr)).data.find((p) => p.sku === 'COLA-1');
-  const o = await api.post('/api/external/orders', { externalId: 'web-77', items: [{ sku: 'COLA-1', quantity: 10 }], customer: { name: 'Meena', phone: '7777700000' }, paid: true }, hdr);
-  assert.equal(o.status, 201, JSON.stringify(o.data));
-  assert.match(o.data.order.pickupCode, /^[A-Z2-9]{6}$/);
-  assert.equal((await api.post('/api/external/orders', { externalId: 'web-77', items: [{ sku: 'COLA-1', quantity: 10 }] }, hdr)).data.deduplicated, true);
-  const mid = (await api.get('/api/external/products?q=Cola', hdr)).data.find((p) => p.sku === 'COLA-1');
-  assert.equal(mid.available, before.available - 10);
-  assert.equal(mid.stock, before.stock, 'physical stock untouched until billed');
-  // over-reserving is refused
-  assert.equal((await api.post('/api/external/orders', { externalId: 'web-78', items: [{ sku: 'COLA-1', quantity: 100000 }] }, hdr)).status, 409);
-
-  const id = o.data.order.id;
-  assert.equal((await admin.patch(`/api/orders/${id}/status`, { status: 'READY' })).status, 200);
-  // the store sees the new status by polling, too (webhooks are the push path)
-  const polled = await api.get('/api/external/orders?status=READY&updatedSince=2020-01-01T00:00:00Z', hdr);
-  assert.equal(polled.status, 200);
-  assert.equal(polled.data.find((x) => x.id === id)?.status, 'READY');
-  assert.equal((await api.get('/api/external/orders?updatedSince=nope', hdr)).status, 400);
-  assert.equal((await admin.get(`/api/orders/by-code/${o.data.order.pickupCode}`)).data.id, id);
-  const col = await admin.post(`/api/orders/${id}/collect`, {});
-  assert.equal(col.status, 200, JSON.stringify(col.data));
-  assert.equal(col.data.order.status, 'COLLECTED');
-  assert.equal(col.data.invoice, undefined, 'online orders are billed by the store, not the POS');
-  assert.equal(col.data.order.invoiceId, null);
-  const after = (await admin.get('/api/products')).data.find((p) => p.id === cola.id);
-  assert.equal(after.stock, before.stock - 10);
-  assert.equal((await admin.post(`/api/orders/${id}/collect`, {})).status, 409);
-});
-
-test('store webhooks: bad signature rejected, valid Woo order becomes an order', async () => {
-  const crypto = require('crypto');
-  const made = await admin.post('/api/integrations', { platform: 'woocommerce', name: 'My Woo', confirmPassword: PW });
-  assert.equal(made.status, 201, JSON.stringify(made.data));
-  const url = new URL(made.data.webhookUrl).pathname;
-  const body = JSON.stringify({ id: 5001, status: 'processing', billing: { first_name: 'A', last_name: 'B', phone: '6666600000' }, line_items: [{ sku: 'COLA-1', quantity: 1 }, { sku: 'NOPE', quantity: 1 }] });
-  const sig = crypto.createHmac('sha256', made.data.webhookSecret).update(body).digest('base64');
-  const pub = client(srv.base);
-  const bad = await pub.raw(url, body, 'application/json', { 'x-wc-webhook-signature': 'AAAA' });
-  assert.equal(bad.status, 401);
-  const ok = await pub.raw(url, body, 'application/json', { 'x-wc-webhook-signature': sig });
-  assert.equal(ok.status, 200, JSON.stringify(ok.data));
-  assert.ok(ok.data.orderId);
-  const again = await pub.raw(url, body, 'application/json', { 'x-wc-webhook-signature': sig });
-  assert.equal(again.data.deduplicated, true);
-});
-
 test('customer portal + WhatsApp share + NFC card', async () => {
   const cust = (await admin.get('/api/customers/phone/9999900000')).data;
   const link = await admin.get(`/api/customers/${cust.id}/portal-link`);
@@ -394,10 +308,10 @@ test('customer portal + WhatsApp share + NFC card', async () => {
   assert.equal((await admin.get('/api/customers/by-card/04a1b2c3')).data.id, cust.id);
 });
 
-test('UPI uri, FX rates + multi-currency sale, label ZPL', async () => {
-  const upi = await admin.get('/api/payments/upi?amount=11800&ref=INV1');
-  assert.match(upi.data.uri, /^upi:\/\/pay\?pa=shop%40okbank/);
-  assert.match(upi.data.uri, /am=11800\.00/);
+test('UPI is gone; FX rates + multi-currency sale, label ZPL', async () => {
+  assert.equal((await admin.get('/api/payments/upi?amount=100')).status, 404);
+  const rice0 = (await admin.get('/api/products')).data.find((p) => p.stock >= 1);
+  assert.equal((await admin.post('/api/invoices', { items: [{ productId: rice0.id, quantity: 1 }], paymentMethod: 'UPI' })).status, 400);
   assert.equal((await admin.put('/api/payments/fx', { rates: { USD: 80 }, confirmPassword: PW })).status, 200);
   const rice = (await admin.get('/api/products')).data.find((p) => p.name === 'Loose Rice');
   const s = await admin.post('/api/invoices', { items: [{ productId: rice.id, quantity: 1 }], paymentMethod: 'CASH', amountPaid: 95, payCurrency: 'USD' });
@@ -420,7 +334,10 @@ test('branch <-> hub sync (encrypted), transfer applies once', async () => {
     const r = await fetch(`${srv.base}/api/hub/ingest`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-branch': 'B2' }, body: JSON.stringify({ d: sync.seal(secretUsed, msg) }) });
     return { status: r.status, reply: r.ok ? sync.open(secretUsed, (await r.json()).d) : null };
   };
-  const day = new Date().toISOString().slice(0, 10);
+  // The till's local day (as the hub buckets it), not UTC — they differ for
+  // part of every day east or west of Greenwich.
+  const now = new Date();
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const first = await ingest({ ts: Date.now(), stock: [{ barcode: 'T-1', name: 'Widget', category: 'X', stock: 12, price: 5 }], days: [{ day, revenue: 250, tax: 10, cost: 100, count: 4 }], acks: [] });
   assert.equal(first.status, 200);
   assert.equal((await ingest({ ts: Date.now(), stock: [], days: [] }, 'wrong-secret-wrong-secret')).status, 401);
@@ -448,59 +365,15 @@ test('security: settings never expose encrypted secrets; anonymous sees branding
   assert.equal(JSON.stringify(cfg.data).includes('supersecret'), false);
 });
 
-test('security: API keys only reach SKU-linked products', async () => {
-  const k = await admin.post('/api/api-keys', { name: 'probe', scopes: ['products:read', 'bills:write', 'orders:write'], confirmPassword: PW });
-  const hdr = { authorization: `Bearer ${k.data.apiKey}` };
-  const api = client(srv.base);
-  const rice = (await admin.get('/api/products')).data.find((p) => p.name === 'Loose Rice'); // imported without a SKU
-  assert.equal(rice.sku, null);
-  assert.equal((await api.get(`/api/external/products/${rice.barcode}`, hdr)).status, 404);
-  assert.equal((await api.post('/api/external/bills', { externalRef: 'probe-1', items: [{ barcode: rice.barcode, quantity: 1 }] }, hdr)).status, 404);
-  assert.equal((await api.post('/api/external/orders', { externalId: 'probe-o', items: [{ barcode: rice.barcode, quantity: 1 }] }, hdr)).status, 404);
-});
-
 test('security: franchisor is limited to the hub views and read-only', async () => {
   await admin.post('/api/auth/users', { name: 'Fran', email: 'f@example.com', password: 'franchise-pass-1', role: 'franchisor', confirmPassword: PW });
   const f = client(srv.base);
   assert.equal((await f.post('/api/auth/login', { email: 'f@example.com', password: 'franchise-pass-1' })).status, 200);
   assert.equal((await f.get('/api/hub/overview')).status, 200);
-  for (const path of ['/api/customers', '/api/invoices', '/api/products', '/api/orders', '/api/reports/overview', '/api/shifts/current']) {
+  for (const path of ['/api/customers', '/api/invoices', '/api/products', '/api/reports/overview', '/api/shifts/current']) {
     assert.equal((await f.get(path)).status, 403, path);
   }
   assert.equal((await f.post('/api/hub/transfers', { fromBranchId: 1, toBranchId: 2, items: [] })).status, 403);
-});
-
-test('security: concurrent hand-over bills and takes stock exactly once', async () => {
-  const cola = (await admin.get('/api/products')).data.find((p) => p.name === 'Cola 1L');
-  const key = await admin.post('/api/api-keys', { name: 'race-orders', scopes: ['orders:write'], confirmPassword: PW });
-  const placed = await client(srv.base).post('/api/external/orders', { externalId: 'race-o', items: [{ sku: 'COLA-1', quantity: 2 }], customer: { name: 'Race' } }, { authorization: `Bearer ${key.data.apiKey}` });
-  assert.equal(placed.status, 201, JSON.stringify(placed.data));
-  const o = { data: placed.data.order };
-  const before = (await admin.get('/api/products')).data.find((p) => p.id === cola.id).stock;
-  const results = await Promise.all([1, 2, 3, 4].map(() => admin.post(`/api/orders/${o.data.id}/collect`, { paymentMethod: 'UPI' })));
-  assert.equal(results.filter((r) => r.status === 200).length, 1, JSON.stringify(results.map((r) => r.status)));
-  const after = (await admin.get('/api/products')).data.find((p) => p.id === cola.id).stock;
-  assert.equal(after, before - 2);
-});
-
-test('security: concurrent API bills with one externalRef create a single invoice', async () => {
-  const k = await admin.post('/api/api-keys', { name: 'race', scopes: ['bills:write'], confirmPassword: PW });
-  const hdr = { authorization: `Bearer ${k.data.apiKey}` };
-  const body = { externalRef: 'race-1', items: [{ sku: 'COLA-1', quantity: 1 }], paymentMethod: 'UPI' };
-  const rs = await Promise.all([1, 2, 3, 4, 5].map(() => client(srv.base).post('/api/external/bills', body, hdr)));
-  assert.ok(rs.every((r) => r.status === 200 || r.status === 201), JSON.stringify(rs.map((r) => r.status)));
-  assert.equal(new Set(rs.map((r) => r.data.invoice.invoiceNumber)).size, 1);
-});
-
-test('security: order webhooks go only to the owning integration', async () => {
-  const http = require('http');
-  const got = [];
-  const sink = http.createServer((req, res) => { let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => { got.push(b); res.end('ok'); }); });
-  await new Promise((r) => sink.listen(0, '127.0.0.1', r));
-  // webhook URLs must be https — verify that plain http is refused instead
-  const bad = await admin.post('/api/api-keys', { name: 'hook', scopes: ['orders:write'], webhookUrl: `http://127.0.0.1:${sink.address().port}/x`, confirmPassword: PW });
-  assert.equal(bad.status, 400);
-  sink.close();
 });
 
 test('A4 PDF: signature block never overflows or leaves a blank page', async () => {
@@ -509,7 +382,7 @@ test('A4 PDF: signature block never overflows or leaves a blank page', async () 
   // long names + a signatory name wider than the signature box
   await admin.put('/api/settings', { signatoryName: 'A Very Long Authorised Signatory Name That Must Be Clipped', termsText: 'Terms '.repeat(80), confirmPassword: PW });
   for (const n of [1, 12, 20, 24, 25, 26, 30, 45, 80]) {
-    const sale = await admin.post('/api/invoices', { items: Array.from({ length: n }, () => ({ productId: cola.id, quantity: 1 })), paymentMethod: 'UPI' });
+    const sale = await admin.post('/api/invoices', { items: Array.from({ length: n }, () => ({ productId: cola.id, quantity: 1 })), paymentMethod: 'CARD' });
     assert.equal(sale.status, 201, JSON.stringify(sale.data));
     const pdf = await admin.get(`/api/print/${sale.data.id}/pdf?layout=a4`);
     const p = pages(pdf.data);
@@ -517,20 +390,6 @@ test('A4 PDF: signature block never overflows or leaves a blank page', async () 
     assert.ok(p >= 1 && p <= Math.ceil(n / 24) + 1, `${n} lines -> ${p} pages`);
     if (n <= 12) assert.equal(p, 1, `${n} lines must fit on one page`);
   }
-});
-
-test('security: order externalId is scoped per API key (no cross-key read or squat)', async () => {
-  const mkKey = async (name) => (await admin.post('/api/api-keys', { name, scopes: ['products:read', 'orders:write'], confirmPassword: PW })).data.apiKey;
-  const [a, b] = [await mkKey('shop-a'), await mkKey('shop-b')];
-  const api = client(srv.base);
-  const send = (key, externalId, name) => api.post('/api/external/orders', { externalId, items: [{ sku: 'COLA-1', quantity: 1 }], customer: { name, phone: '6000000000' } }, { authorization: `Bearer ${key}` });
-  const first = await send(a, 'shared-id-1', 'Victim Customer');
-  assert.equal(first.status, 201, JSON.stringify(first.data));
-  const other = await send(b, 'shared-id-1', 'Other');
-  assert.equal(other.status, 201, JSON.stringify(other.data));
-  assert.notEqual(other.data.order.id, first.data.order.id);
-  assert.notEqual(other.data.order.customerName, 'Victim Customer');
-  assert.equal((await send(a, 'shared-id-1', 'Victim Customer')).data.deduplicated, true, 'same key still dedupes');
 });
 
 test('product photo: upload on create, replace, clear, served to signed-in users; lookup endpoint', async () => {
@@ -557,11 +416,11 @@ test('customer display: shared by key across devices, no login for the viewer', 
   const anon = (u) => fetch(srv.base + u).then(async (r) => ({ status: r.status, data: await r.json() }));
   assert.equal((await anon('/api/display/state')).status, 403);
   assert.equal((await anon('/api/display/state?key=wrong')).status, 403);
-  const push = await admin.post('/api/display/state', { shopName: 'S', symbol: 'Rs.', lines: [], total: 5, upiUri: 'upi://pay?am=5' });
+  const push = await admin.post('/api/display/state', { shopName: 'S', symbol: 'Rs.', lines: [], total: 5, thankYou: false });
   assert.equal(push.status, 200);
   const got = await anon(`/api/display/state?key=${link.data.key}&v=tablet-1`);
   assert.equal(got.data.changed, true);
-  assert.equal(got.data.state.upiUri, 'upi://pay?am=5');
+  assert.equal(got.data.state.total, 5);
   const same = await anon(`/api/display/state?key=${link.data.key}&since=${got.data.seq}`);
   assert.equal(same.data.changed, false);
   assert.equal((await admin.post('/api/display/state', { nope: 1 })).status, 400);
@@ -569,34 +428,9 @@ test('customer display: shared by key across devices, no login for the viewer', 
   assert.equal((await admin.get('/api/display/link')).data.viewers, 1);
 });
 
-test('orders: paid on the website -> no POS bill; pay-at-pickup -> billed in the POS; bill can be overridden', async () => {
-  const k = await admin.post('/api/api-keys', { name: 'bill-mode', scopes: ['orders:write'], confirmPassword: PW });
-  const hdr = { authorization: `Bearer ${k.data.apiKey}` };
-  const place = async (externalId, paid) => (await client(srv.base).post('/api/external/orders', { externalId, items: [{ sku: 'COLA-1', quantity: 1 }], customer: { name: 'Pay', phone: '6111100000' }, paid }, hdr)).data.order;
-
-  const unpaid = await place('bm-unpaid', false);
-  const billed = await admin.post(`/api/orders/${unpaid.id}/collect`, { paymentMethod: 'UPI' });
-  assert.equal(billed.status, 200, JSON.stringify(billed.data));
-  assert.ok(billed.data.invoice?.invoiceNumber, 'pay-at-pickup order is billed in the POS');
-  assert.equal(billed.data.order.invoiceId, billed.data.invoice.id);
-
-  const paid = await place('bm-paid', true);
-  const noBill = await admin.post(`/api/orders/${paid.id}/collect`, {});
-  assert.equal(noBill.status, 200);
-  assert.equal(noBill.data.invoice, undefined);
-
-  const paid2 = await place('bm-paid2', true);
-  const forced = await admin.post(`/api/orders/${paid2.id}/collect`, { bill: true, paymentMethod: 'UPI' });
-  assert.ok(forced.data.invoice?.invoiceNumber, 'bill:true overrides the paid flag');
-
-  const unpaid2 = await place('bm-unpaid2', false);
-  const skip = await admin.post(`/api/orders/${unpaid2.id}/collect`, { bill: false });
-  assert.equal(skip.data.invoice, undefined, 'bill:false hands over without a POS bill');
-});
-
-test('audit fixes: repeated lines are rejected, unsigned webhook floods are refused not throttled', async () => {
+test('audit fixes: repeated lines are rejected (returns and PO receipts)', async () => {
   const cola = (await admin.get('/api/products')).data.find((p) => p.name === 'Cola 1L');
-  const sale = await admin.post('/api/invoices', { items: [{ productId: cola.id, quantity: 3 }], paymentMethod: 'UPI' });
+  const sale = await admin.post('/api/invoices', { items: [{ productId: cola.id, quantity: 3 }], paymentMethod: 'CARD' });
   assert.equal(sale.status, 201, JSON.stringify(sale.data));
   const lineId = (await admin.get(`/api/invoices/${sale.data.id}`)).data.items[0].id;
   const stockBefore = (await admin.get('/api/products')).data.find((p) => p.id === cola.id).stock;
@@ -605,7 +439,7 @@ test('audit fixes: repeated lines are rejected, unsigned webhook floods are refu
   assert.equal((await admin.post('/api/returns', { invoiceId: sale.data.id, items: dup, confirmPassword: PW })).status, 400);
   // Refunds need the password re-entered, like the checkout refund path.
   assert.equal((await admin.post('/api/returns', { invoiceId: sale.data.id, items: [{ invoiceItemId: lineId, quantity: 1 }] })).status, 401);
-  const viaCheckout = await admin.post('/api/invoices', { items: [], returns: [{ invoiceId: sale.data.id, items: dup }], paymentMethod: 'UPI' });
+  const viaCheckout = await admin.post('/api/invoices', { items: [], returns: [{ invoiceId: sale.data.id, items: dup }], paymentMethod: 'CARD' });
   assert.equal(viaCheckout.status, 400);
   assert.equal((await admin.get('/api/products')).data.find((p) => p.id === cola.id).stock, stockBefore);
 
@@ -614,8 +448,4 @@ test('audit fixes: repeated lines are rejected, unsigned webhook floods are refu
   const itemId = po.data.items[0].id;
   assert.equal((await admin.post(`/api/purchasing/orders/${po.data.id}/receive`, { items: [{ itemId, quantity: 8 }, { itemId, quantity: 8 }] })).status, 400);
   assert.equal((await admin.get('/api/products')).data.find((p) => p.id === cola.id).stock, stockBefore);
-
-  // Signed webhooks are never throttled by address (it is client-supplied): unsigned junk is simply refused.
-  const pub = client(srv.base);
-  for (let i = 0; i < 65; i++) assert.equal((await pub.raw('/api/webhooks/woocommerce/999991', '{}', 'application/json', {})).status, 401);
 });
