@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -51,7 +51,7 @@ export default function LoginPage() {
       </div>
       <Card className="w-full max-w-sm p-8">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <Image src="/logo.png" alt="nodedr-pos" width={64} height={64} className="h-16 w-16 rounded-full" priority />
+          <BrandLogo className="h-12 w-auto" priority />
           <h1 className="text-xl font-semibold text-foreground">{t("login.title")}</h1>
         </div>
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">

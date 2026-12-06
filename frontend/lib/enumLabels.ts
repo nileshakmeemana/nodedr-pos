@@ -21,23 +21,6 @@ export function paymentMethodKey(method: string): TranslationKey | null {
   }
 }
 
-export function orderStatusKey(status: string): TranslationKey | null {
-  switch (status) {
-    case "NEW":
-      return "orderStatus.new";
-    case "PACKING":
-      return "orderStatus.packing";
-    case "READY":
-      return "orderStatus.ready";
-    case "COLLECTED":
-      return "orderStatus.collected";
-    case "CANCELLED":
-      return "orderStatus.cancelled";
-    default:
-      return null;
-  }
-}
-
 export function purchaseOrderStatusKey(status: string): TranslationKey | null {
   switch (status) {
     case "DRAFT":
@@ -206,7 +189,6 @@ const lower = (v: string) => v.toLowerCase();
 
 export const paymentMethodLabel = labeller(paymentMethodKey, asIs);
 export const roleLabel = labeller(roleKey, asIs);
-export const orderStatusLabel = labeller(orderStatusKey, lower);
 export const purchaseOrderStatusLabel = labeller(purchaseOrderStatusKey, lower);
 export const transferStatusLabel = labeller(transferStatusKey, lower);
 export const warrantyEventLabel = labeller(warrantyEventKey, (v) => v.charAt(0) + v.slice(1).toLowerCase());

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Storely POS</title>
+
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; align-items: center; justify-content: center; background: #f7f9f6; color: #17251d; font-family: "Segoe UI", system-ui, sans-serif; }
+  main { text-align: center; }
+  img { width: 260px; height: auto; }
+  h1 { font-size: 20px; font-weight: 600; margin: 20px 0 6px; }
+  p { margin: 0; color: #66746b; font-size: 14px; }
+  .bar { width: 220px; height: 4px; margin: 22px auto 0; border-radius: 2px; background: #e2ebe4; overflow: hidden; }
+  .bar::after { content: ""; display: block; width: 40%; height: 100%; background: #176c45; border-radius: 2px; animation: slide 1.1s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  .slow { display: none; margin-top: 18px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="logo.png" alt="">
+  <h1>Starting Storely POS…</h1>
+  <p>This takes a few seconds the first time.</p>
+  <div class="bar"></div>
+  <p class="slow" id="slow">Still starting. If this doesn't finish, see the logs in C:\ProgramData\Storely POS\logs.</p>
+</main>
+<script>
+  // Waits for the local server, then switches this window to the app. The
+  // probe is an image load (/logo.png): it works from this file:// page
+  // without any cross-origin rules getting in the way.
+  var port = Number(new URLSearchParams(location.search).get("port")) || 1994;
+  var started = Date.now();
+  function probe() {
+    var img = new Image();
+    img.onload = function () { location.replace("http://localhost:" + port + "/"); };
+    img.onerror = function () {
+      if (Date.now() - started > 45000) document.getElementById("slow").style.display = "block";
+      setTimeout(probe, 700);
+    };
+    img.src = "http://127.0.0.1:" + port + "/logo.png?t=" + Date.now();
+  }
+  probe();
+</script>
+</body>
+</html>

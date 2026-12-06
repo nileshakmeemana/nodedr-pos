@@ -1,6 +1,6 @@
-# NodeDR POS on CasaOS / ZimaOS
+# Storely POS on CasaOS / ZimaOS
 
-This directory holds the app store manifest and assets that let NodeDR POS
+This directory holds the app store manifest and assets that let Storely POS
 install as a one-click app on [CasaOS](https://casaos.io) and
 [ZimaOS](https://zimaspace.com) (ZimaOS uses the identical `x-casaos`
 compose schema).
@@ -21,11 +21,11 @@ you don't need to wait for this to land in the official app store:
 2. Paste this URL (or the raw file contents):
 
    ```
-   https://raw.githubusercontent.com/Raktim94/nodedr-pos/master/casaos/docker-compose.yml
+   https://raw.githubusercontent.com/nileshakmeemana/nodedr-pos/master/casaos/docker-compose.yml
    ```
 
-3. Install. CasaOS pulls the pre-built `ghcr.io/raktim94/nodedr-pos-backend`
-   and `ghcr.io/raktim94/nodedr-pos-frontend` images — there is no build
+3. Install. CasaOS pulls the pre-built `ghcr.io/nileshakmeemana/nodedr-pos-backend`
+   and `ghcr.io/nileshakmeemana/nodedr-pos-frontend` images — there is no build
    step, so it works even though CasaOS never touches this repo's source.
 4. Open it from the CasaOS dashboard, or go straight to
    `http://<your-casaos-box>:1994`. First launch walks you through creating
@@ -44,7 +44,7 @@ convention CasaOS's own backup/restore UI expects for every other app.
 
 ## Why two containers, and why USB device access
 
-NodeDR POS is a two-container app (`backend` + `frontend`), same as the
+Storely POS is a two-container app (`backend` + `frontend`), same as the
 plain [`docker-compose.yml`](../docker-compose.yml) at the repo root — see
 [Architecture](../README.md#architecture) for why. The manifest declares
 `main: frontend` since that's the browsable service; CasaOS uses this to
@@ -75,7 +75,7 @@ not `:latest`, tags). To publish a new version:
    **and** `linux/arm64` (a lot of CasaOS/ZimaOS boxes are ARM SBCs) and
    pushes them to GHCR.
 3. Confirm both new tags exist at
-   `ghcr.io/raktim94/nodedr-pos-backend` and `ghcr.io/raktim94/nodedr-pos-frontend`
+   `ghcr.io/nileshakmeemana/nodedr-pos-backend` and `ghcr.io/nileshakmeemana/nodedr-pos-frontend`
    before updating this file — CasaOS installs will fail outright if the
    pinned tag doesn't exist yet.
 
@@ -89,7 +89,7 @@ is a deliberate, separate step — not done as part of preparing this
 manifest, since it's a one-way action against someone else's public repo.
 When you're ready:
 
-1. Fork `IceWhaleTech/CasaOS-AppStore` and add a new `Apps/NodeDR-POS/`
+1. Fork `IceWhaleTech/CasaOS-AppStore` and add a new `Apps/Storely-POS/`
    directory containing this directory's `docker-compose.yml`, `icon.png`,
    `thumbnail.png`, and the `screenshot-*.png` files.
 2. Update the `icon:`, `thumbnail:`, and `screenshot_link:` URLs in the
@@ -97,7 +97,7 @@ When you're ready:
    of this one, following the same jsdelivr CDN pattern every other app in
    that store uses:
    ```
-   https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/NodeDR-POS/icon.png
+   https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/Storely-POS/icon.png
    ```
 3. Open the PR against `IceWhaleTech/CasaOS-AppStore`. Their own
    `CONTRIBUTING.md` documents the current review checklist — re-check it
@@ -133,4 +133,4 @@ docker rm -f nodedr-pos-frontend nodedr-pos-backend nodedr-pos-updater
 docker network rm nodedr-pos_nodedr-pos
 ```
 
-Then install NodeDR POS again from the app store.
+Then install Storely POS again from the app store.

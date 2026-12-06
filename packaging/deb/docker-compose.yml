@@ -1,6 +1,6 @@
 services:
   backend:
-    image: ghcr.io/raktim94/nodedr-pos-backend:@VERSION@
+    image: ghcr.io/nileshakmeemana/nodedr-pos-backend:@VERSION@
     container_name: nodedr-pos-backend
     restart: unless-stopped
     environment:
@@ -22,7 +22,7 @@ services:
       - 'c 189:* rmw'
       - 'c 180:* rmw'
   frontend:
-    image: ghcr.io/raktim94/nodedr-pos-frontend:@VERSION@
+    image: ghcr.io/nileshakmeemana/nodedr-pos-frontend:@VERSION@
     container_name: nodedr-pos-frontend
     restart: unless-stopped
     ports:

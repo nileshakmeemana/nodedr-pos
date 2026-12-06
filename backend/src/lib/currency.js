@@ -3,6 +3,9 @@
 // This is a curated set of major/regionally-relevant currencies, not the
 // full ISO 4217 list.
 const CURRENCIES = {
+  // Default for new shops (Storely POS targets Sri Lanka first). Listed first
+  // so it heads the currency pickers in onboarding and settings.
+  LKR: { symbol: 'Rs.', label: 'Sri Lankan Rupee' },
   INR: { symbol: 'Rs.', label: 'Indian Rupee' },
   USD: { symbol: '$', label: 'US Dollar' },
   EUR: { symbol: '€', label: 'Euro' },
@@ -25,7 +28,6 @@ const CURRENCIES = {
   PHP: { symbol: '₱', label: 'Philippine Peso' },
   BDT: { symbol: '৳', label: 'Bangladeshi Taka' },
   NPR: { symbol: 'Rs.', label: 'Nepalese Rupee' },
-  LKR: { symbol: 'Rs.', label: 'Sri Lankan Rupee' },
   PKR: { symbol: 'Rs.', label: 'Pakistani Rupee' },
   KWD: { symbol: 'د.ك', label: 'Kuwaiti Dinar' },
   BHD: { symbol: 'BD', label: 'Bahraini Dinar' },
@@ -66,4 +68,6 @@ function symbolFor(code, fallback) {
   return CURRENCIES[code]?.symbol || fallback || code;
 }
 
-module.exports = { CURRENCIES, symbolFor };
+const DEFAULT_CURRENCY = 'LKR';
+
+module.exports = { CURRENCIES, symbolFor, DEFAULT_CURRENCY };

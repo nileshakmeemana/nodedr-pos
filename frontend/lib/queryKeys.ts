@@ -17,6 +17,5 @@ export const queryKeys = {
   syncConfig: ["sync-config"],
   suppliers: ["suppliers"],
   reorder: ["reorder"],
-  orders: ["orders"],
   emailReports: ["email-reports"],
 } as const;

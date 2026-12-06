@@ -6,6 +6,8 @@ const { makePortalToken } = require('../lib/publicLink');
 const { round2 } = require('../lib/pricing');
 
 const { publicBaseUrl, httpError } = require('../lib/http');
+const { withCountryPrefix } = require('../lib/region');
+const { getSettings } = require('../lib/settings');
 const router = express.Router();
 router.use(requireAuth);
 
@@ -100,7 +102,8 @@ router.get('/:id/portal-link', async (req, res) => {
   if (!customer) return res.status(404).json({ error: 'Customer not found' });
   const origin = publicBaseUrl(req);
   const url = `${origin.replace(/\/$/, '')}/me/${makePortalToken(id)}`;
-  res.json({ url, whatsappUrl: `https://wa.me/${customer.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Your loyalty & receipts page: ${url}`)}` });
+  const phone = withCountryPrefix(await getSettings(), customer.phone.replace(/\D/g, ''));
+  res.json({ url, whatsappUrl: `https://wa.me/${phone}?text=${encodeURIComponent(`Your loyalty & receipts page: ${url}`)}` });
 });
 
 router.post('/', requirePerm('customers'), async (req, res) => {

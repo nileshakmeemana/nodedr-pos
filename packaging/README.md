@@ -1,6 +1,10 @@
 # Native packaging
 
-The standalone macOS desktop package has been retired. The tray helper in
-`tray/` remains available to supported desktop environments. Install NodeDR
-POS from the Microsoft Store on Windows, or use Docker Compose or the CasaOS
-app on Windows, macOS, Linux, NAS, or a VPS.
+- **Windows** — `windows/`: builds `Storely-POS-Setup-<version>-x64.exe`, a
+  regular Windows installer (no Docker needed). See
+  [windows/README.md](windows/README.md) for what it installs and how to build it.
+- **Ubuntu / Debian** — `deb/`: the `.deb` package (runs the Docker Compose stack
+  under systemd).
+- **Tray helper** — `tray/`: optional system-tray companion.
+
+Docker Compose and the CasaOS app run on Windows, macOS, Linux, NAS, or a VPS.

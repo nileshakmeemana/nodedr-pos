@@ -6,7 +6,7 @@ name: Publish Docker images
 # app straight from its compose file with no build step and no access to this
 # repo's source, so `build:` (used in the repo-root docker-compose.yml for a
 # `git clone` + build-from-source flow) is not an option there — the CasaOS
-# manifest instead references `ghcr.io/raktim94/nodedr-pos-{backend,frontend}:<version>`,
+# manifest instead references `ghcr.io/nileshakmeemana/nodedr-pos-{backend,frontend}:<version>`,
 # and those tags only exist because this workflow pushed them.
 #
 # Multi-arch (amd64 + arm64) on purpose: a real share of CasaOS/ZimaOS boxes

@@ -20,7 +20,6 @@ const PERMS: { key: Permission; label: TranslationKey; hint: TranslationKey | ""
   { key: "returns", label: "team.perm.returns", hint: "team.perm.returnsHint" },
   { key: "inventory", label: "team.perm.inventory", hint: "team.perm.inventoryHint" },
   { key: "customers", label: "team.perm.customers", hint: "" },
-  { key: "orders", label: "team.perm.orders", hint: "team.perm.ordersHint" },
   { key: "purchasing", label: "team.perm.purchasing", hint: "team.perm.purchasingHint" },
   { key: "reports", label: "team.perm.reports", hint: "team.perm.reportsHint" },
 ];
@@ -74,7 +73,7 @@ function MemberDrawer({ user, isSelf, onClose }: { user: AuthUser | null; isSelf
   const [email, setEmail] = useState(user?.email ?? "");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>(user?.role ?? "cashier");
-  const [perms, setPerms] = useState<Permission[]>(user?.permissions ?? ["discount", "returns", "customers", "orders"]);
+  const [perms, setPerms] = useState<Permission[]>(user?.permissions ?? ["discount", "returns", "customers"]);
   const [cap, setCap] = useState(user?.maxDiscountPercent != null ? String(user.maxDiscountPercent) : "");
   const [active, setActive] = useState(user?.active ?? true);
   const [busy, setBusy] = useState(false);

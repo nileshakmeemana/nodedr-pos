@@ -1,6 +1,6 @@
-# Contributing to NodeDR POS
+# Contributing to Storely POS
 
-Thanks for considering a contribution to NodeDR POS — a free, offline-first
+Thanks for considering a contribution to Storely POS — a free, offline-first
 Point of Sale for small retail shops. This is a small, focused tool with a
 real production surface (Docker/CasaOS and a macOS app, all shipping from
 the same code), so this guide covers
@@ -65,7 +65,7 @@ way to run two terminals for local dev without Docker.
 ### Option A — Docker (matches production)
 
 ```bash
-git clone https://github.com/Raktim94/nodedr-pos.git
+git clone https://github.com/nileshakmeemana/nodedr-pos.git
 cd nodedr-pos
 ./install.sh
 ```
@@ -263,6 +263,6 @@ transport) can go straight to a feature-request issue or a PR.
 
 ## Questions & discussion
 
-Use [GitHub Discussions](https://github.com/Raktim94/nodedr-pos/discussions)
+Use [GitHub Discussions](https://github.com/nileshakmeemana/nodedr-pos/discussions)
 for "how do I…" and general chat. Use Issues for concrete bugs and
 feature requests.

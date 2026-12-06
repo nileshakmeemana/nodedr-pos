@@ -1,0 +1,114 @@
+name: Windows installer
+
+# Builds Storely-POS-Setup-<version>-x64.exe on Linux (packaging/windows/build-windows.sh),
+# then proves it on real Windows: silent install, start, health check, a sale through the
+# web server's /api proxy, stop, silent uninstall (data kept).
+#
+# The installer is attached to every run as an artifact. To publish it on a GitHub release,
+# run this workflow by hand and enter the version (e.g. 1.7.0): it goes to release v<version>.
+
+on:
+  pull_request:
+    paths: ["packaging/windows/**", ".github/workflows/windows.yml", "backend/**", "frontend/**"]
+  push:
+    branches: [master]
+    paths: ["packaging/windows/**", ".github/workflows/windows.yml", "backend/**", "frontend/**"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Publish to GitHub release v<version> (e.g. 1.7.0). Leave empty to build and test only."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Install NSIS and ImageMagick
+        run: sudo apt-get update -q && sudo apt-get install -y -q nsis imagemagick
+      - name: Install dependencies
+        run: |
+          npm ci --prefix backend --no-audit --no-fund
+          npm ci --prefix frontend --no-audit --no-fund
+      - name: Build the installer
+        run: packaging/windows/build-windows.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: storely-pos-windows
+          path: |
+            dist/windows/Storely-POS-Setup-*.exe
+            dist/windows/Storely-POS-Setup-*.exe.sha256
+          if-no-files-found: error
+
+  test:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: storely-pos-windows
+      - name: Install, run, sell, stop, uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = (Get-ChildItem Storely-POS-Setup-*.exe).FullName
+          Start-Process $setup -ArgumentList "/S" -Wait
+          $app = "C:\Program Files\Storely POS\Storely POS.exe"
+          if (-not (Test-Path $app)) { throw "not installed" }
+
+          Start-Process $app -ArgumentList "--background" -Wait
+          $ok = $false
+          for ($i = 0; $i -lt 120; $i++) {
+            try { if ((Invoke-RestMethod http://127.0.0.1:1994/api/health).status -eq "ok") { $ok = $true; break } } catch {}
+            Start-Sleep 1
+          }
+          if (-not $ok) { Get-Content "C:\ProgramData\Storely POS\logs\*.log"; throw "app did not start" }
+
+          $s = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+          $j = @{ ContentType = "application/json"; WebSession = $s; Method = "Post" }
+          Invoke-RestMethod @j http://127.0.0.1:1994/api/auth/register -Body (@{ name = "CI"; email = "ci@example.com"; password = "storely-ci-pass-1" } | ConvertTo-Json) | Out-Null
+          $shop = Invoke-RestMethod @j http://127.0.0.1:1994/api/settings -Body (@{ shopName = "CI Shop"; address1 = "1 Main St" } | ConvertTo-Json)
+          if ($shop.currencyCode -ne "LKR") { throw "default currency is $($shop.currencyCode)" }
+          $p = Invoke-RestMethod @j http://127.0.0.1:1994/api/products -Body (@{ barcode = "2012345678903"; name = "Test"; purchasePrice = 80; sellingPrice = 100; stock = 5; taxRate = 0 } | ConvertTo-Json)
+          $sale = Invoke-RestMethod @j http://127.0.0.1:1994/api/invoices -Body (@{ items = @(@{ productId = $p.id; quantity = 2 }); paymentMethod = "CASH"; amountPaid = 200 } | ConvertTo-Json -Depth 4)
+          if ($sale.totalAmount -ne 200) { throw "sale total $($sale.totalAmount)" }
+
+          Start-Process $app -ArgumentList "--stop" -Wait
+          Start-Sleep 2
+          try { Invoke-RestMethod http://127.0.0.1:1994/api/health -TimeoutSec 3; throw "still running after stop" } catch { if ($_.Exception.Message -eq "still running after stop") { throw } }
+
+          # _?= runs the uninstaller in place so -Wait really waits for it.
+          Start-Process "C:\Program Files\Storely POS\Uninstall.exe" -ArgumentList '/S', '_?=C:\Program Files\Storely POS' -Wait
+          if (Test-Path $app) { throw "uninstall left the app behind" }
+          if (-not (Test-Path "C:\ProgramData\Storely POS\data\pos.db")) { throw "uninstall removed the shop data" }
+          Write-Host "Windows install/run/sale/stop/uninstall OK"
+
+  release:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: storely-pos-windows
+      - name: Attach to release v${{ inputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --title "Storely POS $VERSION" --notes "Windows installer: Storely-POS-Setup-$VERSION-x64.exe"
+          gh release upload "v$VERSION" Storely-POS-Setup-*.exe Storely-POS-Setup-*.exe.sha256 --repo "$GITHUB_REPOSITORY" --clobber

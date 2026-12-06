@@ -6,7 +6,7 @@ services:
     # Same name CI publishes (docker-publish.yml). `up --build` still builds
     # from source and tags it with this name; the in-app "Update now" button
     # (see the `updater` service below) pulls the published image under it.
-    image: ghcr.io/raktim94/nodedr-pos-backend:latest
+    image: ghcr.io/nileshakmeemana/nodedr-pos-backend:latest
     container_name: nodedr-pos-backend
     restart: unless-stopped
     environment:
@@ -89,7 +89,7 @@ services:
         # the backend service over the internal Docker network; never exposed
         # to the browser.
         BACKEND_URL: "http://backend:4000"
-    image: ghcr.io/raktim94/nodedr-pos-frontend:latest
+    image: ghcr.io/nileshakmeemana/nodedr-pos-frontend:latest
     container_name: nodedr-pos-frontend
     restart: unless-stopped
     ports:
@@ -109,7 +109,7 @@ services:
   updater:
     build:
       context: ./updater
-    image: ghcr.io/raktim94/nodedr-pos-updater:latest
+    image: ghcr.io/nileshakmeemana/nodedr-pos-updater:latest
     container_name: nodedr-pos-updater
     restart: unless-stopped
     environment:
