@@ -11,6 +11,8 @@ import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { BarcodeDownloadPanel } from "@/components/BarcodeDownloadPanel";
+import { BarcodePrintModal, usePrintLabel, type PrintableProduct } from "@/components/LabelPrint";
+import { defaultCopies, loadLabelSettings } from "@/lib/labelPrint";
 import { CameraScannerModal } from "@/components/CameraScannerModal";
 import { ProductImageField } from "@/components/ProductImageField";
 import { OnlineMatchPanel } from "@/components/OnlineMatchPanel";
@@ -84,6 +86,8 @@ export function ProductModal({ mode, product, initialBarcode, prefill, onClose }
   const { data: products } = useProducts();
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
+  const printLabel = usePrintLabel();
+  const [printTarget, setPrintTarget] = useState<PrintableProduct | null>(null);
 
   const {
     register,
@@ -128,6 +132,8 @@ export function ProductModal({ mode, product, initialBarcode, prefill, onClose }
     return () => window.removeEventListener("keydown", handleKey);
   }, [onClose]);
 
+
+
   async function onSubmit(values: ProductForm) {
     try {
       const payload: ProductInput = { ...values };
@@ -137,8 +143,24 @@ export function ProductModal({ mode, product, initialBarcode, prefill, onClose }
         await updateProduct.mutateAsync({ id: product.id, data: payload });
         show(t("productModal.updated"), "success");
       } else {
-        await createProduct.mutateAsync(payload);
+        const created = await createProduct.mutateAsync(payload);
         show(t("productModal.added"), "success");
+        // Barcode label for the new product: print straight away, or offer the
+        // print window, per this device's label printer settings.
+        const labels = loadLabelSettings();
+        const printable: PrintableProduct = {
+          id: created?.id,
+          barcode: created?.barcode ?? values.barcode,
+          name: created?.name ?? values.name,
+          sellingPrice: created?.sellingPrice ?? values.sellingPrice,
+          stock: created?.stock ?? values.stock,
+        };
+        if (labels.autoPrintAfterAdd) {
+          await printLabel(printable, defaultCopies(labels, printable.stock), labels);
+        } else if (labels.promptAfterAdd) {
+          setPrintTarget(printable);
+          return; // the print window's Done/close closes this modal
+        }
       }
       onClose();
     } catch (err) {
@@ -200,6 +222,8 @@ export function ProductModal({ mode, product, initialBarcode, prefill, onClose }
     return () => clearTimeout(handle);
   }, [gst, hsnValue]);
 
+  if (printTarget) return <BarcodePrintModal product={printTarget} onClose={onClose} />;
+
   return (
     <Modal title={mode === "edit" ? t("productModal.editTitle") : t("productModal.addTitle")} onClose={onClose} size="lg" closeOnBackdrop={false}>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
@@ -246,7 +270,7 @@ export function ProductModal({ mode, product, initialBarcode, prefill, onClose }
               </button>
               {showBarcodeImage && (
                 <div className="mt-3">
-                  <BarcodeDownloadPanel value={barcodeValue.trim()} />
+                  <BarcodeDownloadPanel value={barcodeValue.trim()} name={nameValue} price={Number.isFinite(sellingPrice) ? sellingPrice : null} />
                 </div>
               )}
             </div>
